@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-import os, socket, subprocess, wave, struct, math, time
+import os, socket, subprocess, wave, struct, math, time, sys
 
 SOUND_DIR = os.path.expanduser("~/.local/share/qsounds")
 os.makedirs(SOUND_DIR, exist_ok=True)
 
-def gen_chime(path, freqs, dur=0.14, vol=0.22):
+def gen_chime(path, notes, dur=0.28, vol=0.78):
     if os.path.exists(path):
         return
     rate = 44100
@@ -15,17 +15,23 @@ def gen_chime(path, freqs, dur=0.14, vol=0.22):
         wf.setframerate(rate)
         for i in range(total):
             t = i / rate
-            # Smooth fade-in and exponential decay
-            env = min(1.0, i / (rate * 0.01)) * math.exp(-t * (5.5 / dur))
-            seg = min(len(freqs) - 1, int((i / total) * len(freqs)))
-            f = freqs[seg]
-            sample = int(32767 * vol * env * math.sin(2 * math.pi * f * t))
+            # Punchy attack + warm resonant tail
+            env = min(1.0, i / (rate * 0.008)) * math.exp(-t * (3.6 / dur))
+            seg = min(len(notes) - 1, int((i / total) * len(notes)))
+            f = notes[seg]
+            # Rich harmonic blend: fundamental + warm sub-octave + bright 2nd harmonic
+            sig = (
+                0.65 * math.sin(2 * math.pi * f * t)
+                + 0.25 * math.sin(2 * math.pi * (f * 0.5) * t)
+                + 0.15 * math.sin(2 * math.pi * (f * 2.0) * t)
+            )
+            sample = int(32767 * vol * env * sig)
             wf.writeframes(struct.pack("<h", max(-32768, min(32767, sample))))
 
-# Generate clean futuristic synth chimes (replace these files with any custom .wav/.ogg!)
-gen_chime(f"{SOUND_DIR}/open.wav",  [523.25, 783.99], dur=0.15)          # C5 -> G5 crisp upward chime
-gen_chime(f"{SOUND_DIR}/close.wav", [659.25, 440.00], dur=0.14)          # E5 -> A4 soft downward pop
-gen_chime(f"{SOUND_DIR}/panel.wav", [587.33, 880.00, 1174.66], dur=0.22) # D5 -> A5 -> D6 QPanel chord
+# Generate punchy, clearly audible UI chimes
+gen_chime(f"{SOUND_DIR}/open.wav",  [523.25, 659.25, 1046.50], dur=0.26, vol=0.80)          # C5 -> E5 -> C6 bright pop
+gen_chime(f"{SOUND_DIR}/close.wav", [783.99, 523.25, 392.00],  dur=0.24, vol=0.78)          # G5 -> C5 -> G4 deep whoosh-pop
+gen_chime(f"{SOUND_DIR}/panel.wav", [440.00, 659.25, 880.00, 1318.51], dur=0.38, vol=0.85)  # A4 -> E5 -> A5 -> E6 QPanel fanfare
 
 def play(name):
     for ext in ("wav", "ogg", "mp3", "flac"):
@@ -35,7 +41,6 @@ def play(name):
             return
 
 if __name__ == "__main__":
-    import sys
     if len(sys.argv) > 1:
         play(sys.argv[1])
         raise SystemExit(0)
