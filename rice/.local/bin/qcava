@@ -14,7 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
 from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
 
-BARS = 48
+BARS = 56
 
 CAVA_CFG = f"""
 [general]
@@ -54,17 +54,16 @@ class QCava(Gtk.Application):
         LayerShell.set_anchor(self.win, LayerShell.Edge.LEFT, True)
         LayerShell.set_anchor(self.win, LayerShell.Edge.RIGHT, True)
         LayerShell.set_margin(self.win, LayerShell.Edge.BOTTOM, 6)
-        LayerShell.set_margin(self.win, LayerShell.Edge.LEFT, 120)
-        LayerShell.set_margin(self.win, LayerShell.Edge.RIGHT, 120)
+        LayerShell.set_margin(self.win, LayerShell.Edge.LEFT, 100)
+        LayerShell.set_margin(self.win, LayerShell.Edge.RIGHT, 100)
         LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.NONE)
 
         self.area = Gtk.DrawingArea()
-        self.area.set_content_height(130)
+        self.area.set_content_height(140)
         self.area.set_draw_func(self.on_draw)
         self.win.set_child(self.area)
         self.win.present()
 
-        # 100% click-through so mouse clicks pass right through the visualizer
         surface = self.win.get_surface()
         if surface:
             surface.set_input_region(cairo.Region())
@@ -97,42 +96,37 @@ class QCava(Gtk.Application):
     def tick(self):
         for i in range(BARS):
             target = self.values[i]
-            # Fast attack, smooth decay
             if target > self.smooth[i]:
-                self.smooth[i] += (target - self.smooth[i]) * 0.55
+                self.smooth[i] += (target - self.smooth[i]) * 0.65
             else:
-                self.smooth[i] += (target - self.smooth[i]) * 0.25
+                self.smooth[i] += (target - self.smooth[i]) * 0.28
         self.area.queue_draw()
         return True
 
     def on_draw(self, area, cr, width, height):
         slot_w = width / BARS
-        bar_w = max(4.0, slot_w * 0.62)
-        radius = bar_w / 2.0
+        bar_w = max(4.0, slot_w * 0.72)
 
-        # Smooth Catppuccin Pink -> Mauve -> Blue -> Sky horizontal gradient
-        grad = cairo.LinearGradient(0, 0, width, 0)
-        grad.add_color_stop_rgba(0.0, 0.96, 0.76, 0.91, 0.85)  # Pink (#f5c2e7)
-        grad.add_color_stop_rgba(0.35, 0.80, 0.65, 0.97, 0.88) # Mauve (#cba6f7)
-        grad.add_color_stop_rgba(0.70, 0.54, 0.71, 0.98, 0.88) # Blue (#89b4fa)
-        grad.add_color_stop_rgba(1.0, 0.54, 0.86, 0.92, 0.85)  # Sky (#89dceb)
+        # Segmented terminal-style LED blocks
+        seg_h = 6.0
+        seg_gap = 2.5
+        step = seg_h + seg_gap
+
+        # Vertical Catppuccin gradient: Blue at bottom -> Mauve -> Pink peak at top
+        vgrad = cairo.LinearGradient(0, height, 0, 0)
+        vgrad.add_color_stop_rgba(0.0, 0.54, 0.71, 0.98, 0.88) # Blue (#89b4fa)
+        vgrad.add_color_stop_rgba(0.55, 0.80, 0.65, 0.97, 0.92)# Mauve (#cba6f7)
+        vgrad.add_color_stop_rgba(1.0, 0.96, 0.76, 0.91, 0.96) # Pink (#f5c2e7)
+        cr.set_source(vgrad)
 
         for i, val in enumerate(self.smooth):
-            bar_h = max(4.0, val * (height - 8.0))
+            bar_h = max(seg_h, val * (height - 4.0))
             x = i * slot_w + (slot_w - bar_w) / 2.0
-            y = height - bar_h
-
-            # Rounded pill bar
-            r = min(radius, bar_h / 2.0)
-            cr.new_sub_path()
-            cr.arc(x + bar_w - r, y + r, r, -1.5708, 0)
-            cr.arc(x + bar_w - r, y + bar_h - r, r, 0, 1.5708)
-            cr.arc(x + r, y + bar_h - r, r, 1.5708, 3.1416)
-            cr.arc(x + r, y + r, r, 3.1416, 4.7124)
-            cr.close_path()
-
-            cr.set_source(grad)
-            cr.fill()
+            blocks = max(1, int(bar_h // step))
+            for b in range(blocks):
+                y = height - (b + 1) * seg_h - b * seg_gap
+                cr.rectangle(x, y, bar_w, seg_h)
+        cr.fill()
 
     def do_shutdown(self):
         if self.proc:
