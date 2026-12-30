@@ -301,7 +301,7 @@ def apply_palette(key):
             open(fp, "w").write(data)
 
     # 4. Q-Suite Apps
-    for app in ("qpanel", "qwall", "qlyrics"):
+    for app in ():
         ap = f"{home}/.local/bin/{app}"
         if os.path.exists(ap):
             open(ap, "w").write(replace_all_palettes(open(ap).read(), p))
