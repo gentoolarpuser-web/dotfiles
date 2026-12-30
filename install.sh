@@ -26,7 +26,7 @@ sudo pacman -Syu --needed --noconfirm \
   sddm qt6-svg qt6-virtualkeyboard qt6-multimedia-ffmpeg \
   kitty zsh zsh-autosuggestions zsh-syntax-highlighting starship \
   eza bat zoxide fzf fastfetch pfetch-rs btop cava cmatrix asciiquarium sl figlet lolcat \
-  python-requests ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols \
+  python-requests otf-geist-mono-nerd ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols \
   nwg-look papirus-icon-theme
 ok "Core packages installed."
 
