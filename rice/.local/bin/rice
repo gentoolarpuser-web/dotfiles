@@ -4,6 +4,41 @@ import os, sys, re, json, subprocess, glob, random
 STATE_FILE = os.path.expanduser("~/.cache/rice-theme.json")
 
 PALETTES = {
+    "matrix": {
+        "name": "Matrix Hacker Green", "icon": "🟢",
+        "base": "#050b07", "mantle": "#030704", "crust": "#010302", "surface0": "#0f2417",
+        "text": "#00ff66", "subtext": "#45b36b",
+        "accent1": "#00ff66", "accent2": "#00cc52", "accent3": "#80ffaa", "red": "#ff3355", "green": "#00ff66",
+        "hypr_a1": "00ff66ee", "hypr_a2": "00cc52ee",
+    },
+    "emerald": {
+        "name": "Emerald Glass", "icon": "💚",
+        "base": "#111f1a", "mantle": "#0b1612", "crust": "#070f0c", "surface0": "#1d352c",
+        "text": "#d8f3dc", "subtext": "#95d5b2",
+        "accent1": "#52b788", "accent2": "#40916c", "accent3": "#74c69d", "red": "#f28482", "green": "#52b788",
+        "hypr_a1": "52b788ee", "hypr_a2": "74c69dee",
+    },
+    "mint": {
+        "name": "Catppuccin Mint", "icon": "🌿",
+        "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
+        "text": "#cdd6f4", "subtext": "#a6adc8",
+        "accent1": "#a6e3a1", "accent2": "#94e2d5", "accent3": "#74c7ec", "red": "#f38ba8", "green": "#a6e3a1",
+        "hypr_a1": "a6e3a1ee", "hypr_a2": "94e2d5ee",
+    },
+    "forest": {
+        "name": "Deep Moss Forest", "icon": "🌲",
+        "base": "#18211b", "mantle": "#121914", "crust": "#0c110e", "surface0": "#25332a",
+        "text": "#e2ece5", "subtext": "#a3b8aa",
+        "accent1": "#84a98c", "accent2": "#52796f", "accent3": "#cad2c5", "red": "#e07a5f", "green": "#84a98c",
+        "hypr_a1": "84a98cee", "hypr_a2": "52796fee",
+    },
+    "lime": {
+        "name": "Neon Acid Lime", "icon": "🔋",
+        "base": "#121417", "mantle": "#0c0e10", "crust": "#08090a", "surface0": "#202429",
+        "text": "#eef5db", "subtext": "#a8b59b",
+        "accent1": "#b8f200", "accent2": "#00e676", "accent3": "#76ff03", "red": "#ff5252", "green": "#b8f200",
+        "hypr_a1": "b8f200ee", "hypr_a2": "00e676ee",
+    },
     "mocha": {
         "name": "Catppuccin Mocha", "icon": "🌌",
         "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
@@ -115,6 +150,7 @@ def apply_palette(key):
         ks = open(kp).read()
         for k, v in [("foreground", p["text"]), ("background", p["base"]), ("cursor", p["accent3"]), ("selection_background", p["accent1"]), ("selection_foreground", p["crust"])]:
             ks = re.sub(rf"(?m)^{k}\s+.*", f"{k:<22} {v}", ks)
+        if os.path.islink(kp): os.unlink(kp)
         open(kp, "w").write(ks)
         run_bg("kill -SIGUSR1 $(pidof kitty)")
 
@@ -122,7 +158,9 @@ def apply_palette(key):
     for rel in (".config/waybar/style.css", ".config/rofi/dmenu.rasi", ".config/swaync/style.css", ".config/hypr/hyprlock.conf"):
         fp = f"{home}/{rel}"
         if os.path.exists(fp):
-            open(fp, "w").write(replace_all_palettes(open(fp).read(), p))
+            data = replace_all_palettes(open(fp).read(), p)
+            if os.path.islink(fp): os.unlink(fp)
+            open(fp, "w").write(data)
 
     # 3. Custom GTK4 Q-Suite Apps (QPanel, QWall, QLyrics)
     for app in ("qpanel", "qwall", "qlyrics"):
