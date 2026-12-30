@@ -58,10 +58,10 @@ local mod = "SUPER"
 -- Core defaults
 hl.bind(mod .. " + Q", hl.dsp.exec_cmd("kitty"))
 hl.bind(mod .. " + C", hl.dsp.window.close())
-hl.bind(mod .. " + M", hl.dsp.exit())
+hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 hl.bind(mod .. " + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mod .. " + R", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
 hl.bind(mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
 
@@ -115,9 +115,11 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURC
 
 hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qsounds")
 
+
+-- Performance tuning for AMD Vega iGPU
+
 -- Custom Q-Suite & Launcher Keybinds
-hl.bind("SUPER + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
-hl.bind("SUPER + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
-hl.bind("SUPER + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
-hl.bind("SUPER + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
-hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show drun -theme /home/nyq/.config/rofi/dmenu.rasi"))
+hl.bind(mod .. " + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
+hl.bind(mod .. " + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
+hl.bind(mod .. " + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
+hl.bind(mod .. " + D", hl.dsp.exec_cmd("rofi -show drun -theme /home/nyq/.config/rofi/dmenu.rasi"))
