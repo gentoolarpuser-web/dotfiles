@@ -24,7 +24,7 @@
   ],
   "custom/launcher": {
     "format": "",
-    "on-click": "rofi -show drun",
+    "on-click": "rofi -show drun -theme ~/.config/rofi/dmenu.rasi",
     "tooltip": false
   },
   "hyprland/workspaces": {
