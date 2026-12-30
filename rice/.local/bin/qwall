@@ -72,9 +72,9 @@ def apply_wallpaper(path):
     if os.path.abspath(path) != os.path.abspath(dst):
         subprocess.Popen(["cp", "-f", path, dst], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-class QWall(Gtk.Application):
+class QWall:
     def __init__(self):
-        super().__init__(application_id="dev.gentoolarpuser.qwall", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        pass
         self.walls = sorted(
             w for w in glob.glob(os.path.expanduser("~/Pictures/Wallpapers/*.*"))
             if os.path.basename(w) != "wall.png"
@@ -91,7 +91,7 @@ class QWall(Gtk.Application):
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
-        self.win = Gtk.ApplicationWindow(application=self)
+        self.win = Gtk.Window()
         LayerShell.init_for_window(self.win)
         LayerShell.set_layer(self.win, LayerShell.Layer.OVERLAY)
         LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.EXCLUSIVE)
@@ -204,4 +204,8 @@ class QWall(Gtk.Application):
         return self.load_idx < len(self.walls)
 
 if __name__ == "__main__":
-    QWall().run(None)
+    loop = GLib.MainLoop()
+    app = QWall()
+    app.do_activate()
+    app.win.connect("close-request", lambda _: loop.quit())
+    loop.run()

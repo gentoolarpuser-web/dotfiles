@@ -299,9 +299,9 @@ def get_app_streams():
         pass
     return streams
 
-class QPanel(Gtk.Application):
+class QPanel:
     def __init__(self):
-        super().__init__(application_id="dev.gentoolarpuser.qpanel", flags=Gio.ApplicationFlags.NON_UNIQUE)
+        pass
         self.prev_cpu = None
         self.game_mode = False
 
@@ -327,7 +327,7 @@ class QPanel(Gtk.Application):
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
-        self.win = Gtk.ApplicationWindow(application=self)
+        self.win = Gtk.Window()
         LayerShell.init_for_window(self.win)
         LayerShell.set_layer(self.win, LayerShell.Layer.OVERLAY)
         LayerShell.set_anchor(self.win, LayerShell.Edge.TOP, True)
@@ -653,4 +653,8 @@ class QPanel(Gtk.Application):
         return True
 
 if __name__ == "__main__":
-    QPanel().run(None)
+    loop = GLib.MainLoop()
+    app = QPanel()
+    app.do_activate()
+    app.win.connect("close-request", lambda _: loop.quit())
+    loop.run()
