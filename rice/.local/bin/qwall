@@ -24,6 +24,39 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gtk4LayerShell as LayerShel
 THUMB_DIR = os.path.expanduser("~/.cache/qwall-thumbs")
 os.makedirs(THUMB_DIR, exist_ok=True)
 
+
+def load_rice_css(css_bytes):
+    try:
+        import json
+        st = json.load(open(os.path.expanduser("~/.cache/rice-theme.json")))
+        s = css_bytes.decode("utf-8")
+        rep = {
+            "#1e1e2e": st["base"],
+            "30, 30, 46": st["base_rgb"],
+            "#181825": st["mantle"],
+            "24, 24, 37": st["base_rgb"],
+            "#11111b": st["crust"],
+            "17, 17, 27": st["base_rgb"],
+            "#313244": st["surface0"],
+            "49, 50, 68": st["base_rgb"],
+            "#cdd6f4": st["text"],
+            "#a6adc8": st["subtext"],
+            "#bac2de": st["subtext"],
+            "#cba6f7": st["accent1"],
+            "203, 166, 247": ", ".join(str(int(st["accent1"].lstrip("#")[i:i+2], 16)) for i in (0, 2, 4)),
+            "#89b4fa": st["accent2"],
+            "137, 180, 250": ", ".join(str(int(st["accent2"].lstrip("#")[i:i+2], 16)) for i in (0, 2, 4)),
+            "#f5c2e7": st["accent3"],
+            "#f5e0dc": st["text"],
+            "#f38ba8": st["red"],
+            "#a6e3a1": st["green"],
+        }
+        for k, v in rep.items():
+            s = s.replace(k, v)
+        return s.encode("utf-8")
+    except Exception:
+        return css_bytes
+
 CSS = b"""
 window { background-color: transparent; }
 .container {
@@ -92,7 +125,7 @@ class QWall:
 
     def do_activate(self):
         provider = Gtk.CssProvider()
-        provider.load_from_data(CSS)
+        provider.load_from_data(load_rice_css(CSS))
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
