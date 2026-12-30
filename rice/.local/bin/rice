@@ -94,12 +94,14 @@ def run_bg(cmd):
     subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 def replace_all_palettes(text, p):
-    # Replace any known palette hex across any config file cleanly
+    mapping = {}
     for field in ("base", "mantle", "crust", "surface0", "text", "subtext", "accent1", "accent2", "accent3", "red", "green"):
         for pal in PALETTES.values():
-            if pal[field].lower() != p[field].lower():
-                text = re.sub(re.escape(pal[field]), p[field], text, flags=re.I)
-    return text
+            src_hex = pal[field].lower()
+            if src_hex not in mapping:
+                mapping[src_hex] = p[field]
+    pattern = re.compile("|".join(re.escape(k) for k in sorted(mapping, key=len, reverse=True)), re.I)
+    return pattern.sub(lambda m: mapping[m.group(0).lower()], text)
 
 def apply_palette(key):
     p = PALETTES[key]
