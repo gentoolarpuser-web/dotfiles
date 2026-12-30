@@ -62,7 +62,6 @@ hl.bind(mod .. " + C", hl.dsp.window.close())
 hl.bind(mod .. " + SHIFT + E", hl.dsp.exit())
 hl.bind(mod .. " + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
 hl.bind(mod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mod .. " + J", hl.dsp.layout("togglesplit"))
 
@@ -111,8 +110,8 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURC
 
 -- Custom Q-Suite, Rice & Launcher Keybinds
 hl.bind(mod .. " + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
-hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("/home/nyq/.local/bin/rice -menu"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
 hl.bind(mod .. " + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("rofi -show drun -theme /home/nyq/.config/rofi/dmenu.rasi"))
+hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
