@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=QLyrics
+Comment=Floating Wayland Synced Lyrics Overlay
+Exec=/home/nyq/.local/bin/qlyrics
+Icon=multimedia-player
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Utility;

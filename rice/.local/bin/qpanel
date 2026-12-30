@@ -2,7 +2,6 @@
 import ctypes, os, subprocess, shutil, glob, time
 ctypes.CDLL("libgtk4-layer-shell.so")
 
-# Toggle off if already running
 pids = [p for p in subprocess.getoutput("pgrep -f 'python3.*qpanel'").split() if int(p) != os.getpid()]
 if pids:
     for p in pids:
@@ -16,146 +15,240 @@ from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
 
 CSS = b"""
 window { background-color: transparent; }
+
 .panel {
-    background-color: rgba(24, 24, 37, 0.96);
-    border: 2px solid #cba6f7;
-    border-radius: 22px;
-    padding: 18px;
+    background: linear-gradient(145deg, rgba(24, 24, 37, 0.88), rgba(17, 17, 27, 0.92));
+    border: 2px solid rgba(203, 166, 247, 0.72);
+    border-radius: 26px;
+    padding: 24px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
 }
-.header-title {
-    color: #cba6f7;
+
+.hero-title {
+    color: #f5e0dc;
     font-family: "Noto Sans", sans-serif;
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 800;
 }
+
+.hero-sub {
+    color: #cba6f7;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
 .header-clock {
     color: #89b4fa;
     font-family: "Noto Sans", sans-serif;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 800;
 }
-.header-sub {
+
+.section-lbl {
     color: #a6adc8;
     font-family: "Noto Sans", sans-serif;
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
 }
+
+.val-badge {
+    color: #cba6f7;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
 .card {
-    background-color: #1e1e2e;
+    background-color: rgba(30, 30, 46, 0.82);
     border: 1px solid rgba(180, 190, 254, 0.16);
-    border-radius: 14px;
-    padding: 12px 14px;
+    border-radius: 18px;
+    padding: 16px 18px;
     color: #cdd6f4;
     font-family: "Noto Sans", sans-serif;
-    font-weight: 600;
 }
+
+.media-card {
+    background: linear-gradient(135deg, rgba(49, 50, 68, 0.85), rgba(30, 30, 46, 0.9));
+    border: 1px solid rgba(203, 166, 247, 0.35);
+    border-radius: 18px;
+    padding: 16px 18px;
+}
+
 .media-title {
     color: #f5c2e7;
     font-weight: 800;
-    font-size: 13px;
+    font-size: 15px;
 }
+
 .media-artist {
     color: #bac2de;
-    font-size: 11.5px;
+    font-size: 12.5px;
+    font-weight: 600;
 }
+
+stackswitcher {
+    background-color: rgba(30, 30, 46, 0.9);
+    border-radius: 14px;
+    padding: 4px;
+    border: 1px solid rgba(180, 190, 254, 0.15);
+}
+
 stackswitcher button {
-    background-color: #1e1e2e;
-    color: #a6adc8;
-    border: 1px solid rgba(203, 166, 247, 0.25);
+    background: transparent;
+    color: #9399b2;
+    border: none;
     border-radius: 10px;
-    padding: 5px 10px;
+    padding: 7px 14px;
     font-family: "Noto Sans", sans-serif;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
+    transition: all 0.16s ease;
 }
-stackswitcher button:checked {
-    background-color: #cba6f7;
-    color: #1e1e2e;
-}
-button.media-btn {
-    background-color: #313244;
+
+stackswitcher button:hover {
     color: #cdd6f4;
-    border: 1px solid rgba(203, 166, 247, 0.35);
-    border-radius: 10px;
-    padding: 6px 16px;
+    background-color: rgba(49, 50, 68, 0.7);
+}
+
+stackswitcher button:checked {
+    background: linear-gradient(90deg, #cba6f7, #89b4fa);
+    color: #11111b;
+}
+
+button.media-btn {
+    background-color: rgba(49, 50, 68, 0.9);
+    color: #cdd6f4;
+    border: 1px solid rgba(203, 166, 247, 0.3);
+    border-radius: 12px;
+    padding: 8px 20px;
     font-family: "Noto Sans", sans-serif;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 800;
+    transition: all 0.15s ease;
 }
+
 button.media-btn:hover {
     background-color: #cba6f7;
-    color: #1e1e2e;
-}
-button.tile {
-    background-color: #313244;
-    color: #cdd6f4;
-    border: 1px solid rgba(137, 180, 250, 0.3);
-    border-radius: 14px;
-    padding: 10px 12px;
-    font-family: "Noto Sans", sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-}
-button.tile:hover {
-    background-color: #cba6f7;
-    color: #1e1e2e;
+    color: #11111b;
     border-color: #cba6f7;
 }
+
+button.tile {
+    background-color: rgba(49, 50, 68, 0.82);
+    color: #cdd6f4;
+    border: 1px solid rgba(137, 180, 250, 0.22);
+    border-radius: 16px;
+    padding: 14px 14px;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.15s ease;
+}
+
+button.tile:hover {
+    background-color: rgba(203, 166, 247, 0.25);
+    border-color: #cba6f7;
+    color: #f5e0dc;
+}
+
 button.tile-active {
-    background-color: #89b4fa;
-    color: #1e1e2e;
+    background: linear-gradient(135deg, #89b4fa, #74c7ec);
+    color: #11111b;
     border-color: #89b4fa;
 }
+
 button.power-btn {
-    background-color: #313244;
+    background-color: rgba(49, 50, 68, 0.8);
     color: #f38ba8;
-    border: 1px solid rgba(243, 139, 168, 0.35);
-    border-radius: 12px;
-    padding: 7px 8px;
+    border: 1px solid rgba(243, 139, 168, 0.28);
+    border-radius: 13px;
+    padding: 9px 10px;
     font-family: "Noto Sans", sans-serif;
-    font-size: 11.5px;
-    font-weight: 700;
+    font-size: 12.5px;
+    font-weight: 800;
+    transition: all 0.15s ease;
 }
+
 button.power-btn:hover {
     background-color: #f38ba8;
-    color: #1e1e2e;
+    color: #11111b;
+    border-color: #f38ba8;
 }
+
 button.close-btn {
-    background-color: #f38ba8;
-    color: #1e1e2e;
-    border-radius: 8px;
-    padding: 2px 8px;
+    background-color: rgba(243, 139, 168, 0.22);
+    color: #f38ba8;
+    border: 1px solid rgba(243, 139, 168, 0.45);
+    border-radius: 10px;
+    padding: 4px 11px;
+    font-size: 13px;
     font-weight: 800;
+    transition: all 0.15s ease;
 }
+
+button.close-btn:hover {
+    background-color: #f38ba8;
+    color: #11111b;
+}
+
 progressbar trough {
-    background-color: #313244;
-    border-radius: 6px;
-    min-height: 7px;
+    background-color: rgba(17, 17, 27, 0.8);
+    border-radius: 8px;
+    min-height: 9px;
 }
-progressbar progress {
-    background-color: #a6e3a1;
-    border-radius: 6px;
-    min-height: 7px;
+
+progressbar.cpu progress {
+    background: linear-gradient(90deg, #cba6f7, #f5c2e7);
+    border-radius: 8px;
+    min-height: 9px;
 }
+
+progressbar.ram progress {
+    background: linear-gradient(90deg, #89b4fa, #94e2d5);
+    border-radius: 8px;
+    min-height: 9px;
+}
+
 scale trough {
-    background-color: #313244;
+    background-color: rgba(17, 17, 27, 0.85);
     border-radius: 8px;
-    min-height: 8px;
+    min-height: 9px;
 }
+
 scale highlight {
-    background-color: #cba6f7;
+    background: linear-gradient(90deg, #89b4fa, #cba6f7);
     border-radius: 8px;
 }
+
 scale slider {
     background-color: #f5e0dc;
+    border: 2px solid #cba6f7;
     border-radius: 50%;
-    min-width: 15px;
-    min-height: 15px;
+    min-width: 17px;
+    min-height: 17px;
 }
 """
 
 def run_bg(cmd):
     subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def get_greeting():
+    hr = time.localtime().tm_hour
+    if hr < 12:
+        return "Good Morning, nyq"
+    elif hr < 18:
+        return "Good Afternoon, nyq"
+    return "Good Evening, nyq"
+
+def get_uptime():
+    try:
+        secs = int(float(open("/proc/uptime").read().split()[0]))
+        hrs, mins = divmod(secs // 60, 60)
+        return f"up {hrs}h {mins}m" if hrs else f"up {mins}m"
+    except Exception:
+        return ""
 
 def get_ram():
     try:
@@ -163,9 +256,9 @@ def get_ram():
             lines = {l.split(":")[0]: int(l.split()[1]) for l in f if ":" in l}
         used = (lines["MemTotal"] - lines["MemAvailable"]) / 1048576
         tot  = lines["MemTotal"] / 1048576
-        return used / tot, f"RAM {used:.1f}/{tot:.1f} GB"
+        return used / tot, f"{used:.1f} / {tot:.1f} GB"
     except Exception:
-        return 0.0, "RAM N/A"
+        return 0.0, "N/A"
 
 def get_cpu_temp():
     for path in glob.glob("/sys/class/thermal/thermal_zone*/temp"):
@@ -188,8 +281,7 @@ def get_app_streams():
     streams = []
     try:
         out = subprocess.getoutput("pactl list sink-inputs")
-        cur_id = None
-        cur_name = "Audio App"
+        cur_id, cur_name = None, "Audio App"
         for line in out.splitlines():
             s = line.strip()
             if s.startswith("Sink Input #"):
@@ -237,118 +329,85 @@ class QPanel(Gtk.Application):
         LayerShell.init_for_window(self.win)
         LayerShell.set_layer(self.win, LayerShell.Layer.OVERLAY)
         LayerShell.set_anchor(self.win, LayerShell.Edge.TOP, True)
-        LayerShell.set_anchor(self.win, LayerShell.Edge.RIGHT, True)
-        LayerShell.set_margin(self.win, LayerShell.Edge.TOP, 52)
-        LayerShell.set_margin(self.win, LayerShell.Edge.RIGHT, 14)
+        LayerShell.set_margin(self.win, LayerShell.Edge.TOP, 56)
         LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.ON_DEMAND)
 
         key_ctrl = Gtk.EventControllerKey()
         key_ctrl.connect("key-pressed", lambda c, k, code, state: self.win.close() if k == Gdk.KEY_Escape else False)
         self.win.add_controller(key_ctrl)
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         root.add_css_class("panel")
-        root.set_size_request(390, -1)
+        root.set_size_request(760, -1)
 
-        # Header Row
-        hdr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        hdr = Gtk.Label(label="⚡ QPanel", xalign=0, hexpand=True)
-        hdr.add_css_class("header-title")
+        # ==================== TOP HERO BANNER ====================
+        hero_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        title_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
+        lbl_greet = Gtk.Label(label=get_greeting(), xalign=0)
+        lbl_greet.add_css_class("hero-title")
+        self.lbl_meta = Gtk.Label(label=f"Arch Linux  •  Hyprland  •  {get_uptime()}", xalign=0)
+        self.lbl_meta.add_css_class("hero-sub")
+        title_col.append(lbl_greet)
+        title_col.append(self.lbl_meta)
+
         self.lbl_clock = Gtk.Label(label="", xalign=1)
         self.lbl_clock.add_css_class("header-clock")
         btn_x = Gtk.Button(label="✕")
         btn_x.add_css_class("close-btn")
         btn_x.connect("clicked", lambda _: self.win.close())
-        hdr_row.append(hdr)
-        hdr_row.append(self.lbl_clock)
-        hdr_row.append(btn_x)
-        root.append(hdr_row)
 
-        # Stack + Switcher Tabs
-        stack = Gtk.Stack()
-        stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
-        stack.set_transition_duration(180)
-        switcher = Gtk.StackSwitcher()
-        switcher.set_stack(stack)
-        switcher.set_halign(Gtk.Align.CENTER)
-        root.append(switcher)
-        root.append(stack)
+        hero_row.append(title_col)
+        hero_row.append(self.lbl_clock)
+        hero_row.append(btn_x)
+        root.append(hero_row)
 
-        # ==================== TAB 1: HOME ====================
-        home_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        # ==================== DUAL-COLUMN BODY ====================
+        columns = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16, homogeneous=True)
+        left_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        right_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        columns.append(left_col)
+        columns.append(right_col)
+        root.append(columns)
 
-        # Live CPU + RAM Bars
-        sys_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        # ---------- LEFT COLUMN: TELEMETRY + TILES + POWER ----------
+        sys_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         sys_card.add_css_class("card")
-        self.lbl_cpu = Gtk.Label(label="CPU", xalign=0)
-        self.lbl_cpu.add_css_class("header-sub")
+
+        cpu_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        cpu_lbl = Gtk.Label(label="PROCESSOR LOAD", xalign=0, hexpand=True)
+        cpu_lbl.add_css_class("section-lbl")
+        self.val_cpu = Gtk.Label(label="0%", xalign=1)
+        self.val_cpu.add_css_class("val-badge")
+        cpu_top.append(cpu_lbl)
+        cpu_top.append(self.val_cpu)
         self.bar_cpu = Gtk.ProgressBar()
-        self.lbl_ram = Gtk.Label(label="RAM", xalign=0)
-        self.lbl_ram.add_css_class("header-sub")
+        self.bar_cpu.add_css_class("cpu")
+
+        ram_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        ram_lbl = Gtk.Label(label="MEMORY USAGE", xalign=0, hexpand=True)
+        ram_lbl.add_css_class("section-lbl")
+        self.val_ram = Gtk.Label(label="0.0 GB", xalign=1)
+        self.val_ram.add_css_class("val-badge")
+        ram_top.append(ram_lbl)
+        ram_top.append(self.val_ram)
         self.bar_ram = Gtk.ProgressBar()
-        sys_card.append(self.lbl_cpu)
+        self.bar_ram.add_css_class("ram")
+
+        sys_card.append(cpu_top)
         sys_card.append(self.bar_cpu)
-        sys_card.append(self.lbl_ram)
+        sys_card.append(ram_top)
         sys_card.append(self.bar_ram)
-        home_box.append(sys_card)
+        left_col.append(sys_card)
 
-        # Media Card
-        media_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        media_card.add_css_class("card")
-        self.lbl_track = Gtk.Label(label="🎵 Nothing Playing", xalign=0, ellipsize=3)
-        self.lbl_track.add_css_class("media-title")
-        self.lbl_artist = Gtk.Label(label="Start audio in Firefox or Spotify", xalign=0, ellipsize=3)
-        self.lbl_artist.add_css_class("media-artist")
-        ctrl_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10, halign=Gtk.Align.CENTER)
-        for icon, pcmd in [("⏮", "playerctl previous"), ("⏯", "playerctl play-pause"), ("⏭", "playerctl next")]:
-            b = Gtk.Button(label=icon)
-            b.add_css_class("media-btn")
-            b.connect("clicked", lambda _, c=pcmd: (run_bg(c), GLib.timeout_add(150, self.refresh_state)))
-            ctrl_row.append(b)
-        media_card.append(self.lbl_track)
-        media_card.append(self.lbl_artist)
-        media_card.append(ctrl_row)
-        home_box.append(media_card)
-
-        # Master Volume & Brightness Sliders
-        sliders_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        sliders_card.add_css_class("card")
-        vol_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.btn_mute = Gtk.Button(label="🔊")
-        self.btn_mute.add_css_class("media-btn")
-        self.btn_mute.connect("clicked", lambda _: (run_bg("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), GLib.timeout_add(100, self.refresh_state)))
-        self.vol_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 2)
-        self.vol_scale.set_hexpand(True)
-        self.vol_scale.connect("value-changed", lambda s: run_bg(f"wpctl set-volume @DEFAULT_AUDIO_SINK@ {int(s.get_value())}%"))
-        vol_row.append(self.btn_mute)
-        vol_row.append(self.vol_scale)
-        sliders_card.append(vol_row)
-
-        if shutil.which("brightnessctl"):
-            bri_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            bri_lbl = Gtk.Label(label="  ☀  ")
-            self.bri_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 2)
-            self.bri_scale.set_hexpand(True)
-            try:
-                cur_b = int(subprocess.getoutput("brightnessctl -m").split(",")[3].rstrip("%"))
-            except Exception:
-                cur_b = 80
-            self.bri_scale.set_value(cur_b)
-            self.bri_scale.connect("value-changed", lambda s: run_bg(f"brightnessctl set {int(s.get_value())}%"))
-            bri_row.append(bri_lbl)
-            bri_row.append(self.bri_scale)
-            sliders_card.append(bri_row)
-        home_box.append(sliders_card)
-
-        # Widget Toggles Grid
-        grid = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True)
+        # Quick Action Tiles Grid
+        grid = Gtk.Grid(column_spacing=10, row_spacing=10, column_homogeneous=True)
         tiles = [
-            ("🎵 QLyrics",       "qlyrics", "qlyrics", False),
-            ("🚀 Game Mode",     "__GAME__", None, False),
-            ("🔕 Do Not Disturb","swaync-client -d -sw", None, False),
-            ("📷 Region Shot",   "grim -g \"$(slurp)\" - | wl-copy && notify-send 'Screenshot copied'", None, True),
-            ("📊 Cava Audio",    "kitty -e cava", None, True),
-            ("💻 Btop Monitor",  "kitty -e btop", None, True),
+            ("QLyrics Overlay", os.path.expanduser("~/.local/bin/qlyrics"), "qlyrics", False),
+            ("Game Mode",       "__GAME__", None, False),
+            ("Do Not Disturb",  "swaync-client -d -sw", None, False),
+            ("Region Capture",  "grim -g \"$(slurp)\" - | wl-copy && notify-send 'Screenshot copied'", None, True),
+            ("Cava Visualizer", "kitty -e cava", None, True),
+            ("Btop Monitor",    "kitty -e btop", None, True),
         ]
         for idx, (label, cmd, check_proc, close_on_click) in enumerate(tiles):
             btn = Gtk.Button(label=label)
@@ -369,39 +428,135 @@ class QPanel(Gtk.Application):
                     self.win.close()
             btn.connect("clicked", on_tile)
             grid.attach(btn, idx % 2, idx // 2, 1, 1)
-        home_box.append(grid)
-        stack.add_titled(home_box, "home", "🏠 Home")
+        left_col.append(grid)
 
-        # ==================== TAB 2: PER-APP MIXER ====================
-        mixer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        streams = get_app_streams()
-        if not streams:
-            empty = Gtk.Label(label="No active per-app audio streams right now.\nPlay something in Firefox or Spotify!", justify=Gtk.Justification.CENTER)
-            empty.add_css_class("card")
-            mixer_box.append(empty)
-        else:
-            for sid, sname in streams:
-                scard = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-                scard.add_css_class("card")
-                scard.append(Gtk.Label(label=f"🎧 {sname}", xalign=0))
-                sscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 120, 2)
-                sscale.set_value(100)
-                sscale.connect("value-changed", lambda sc, i=sid: run_bg(f"pactl set-sink-input-volume {i} {int(sc.get_value())}%"))
-                scard.append(sscale)
-                mixer_box.append(scard)
-        stack.add_titled(mixer_box, "mixer", "🎚 Mixer")
+        # Power Action Strip
+        pwr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, homogeneous=True)
+        for plabel, pcmd in [
+            ("Lock", "hyprlock"),
+            ("Sleep", "systemctl suspend"),
+            ("Reboot", "systemctl reboot"),
+            ("Power Off", "systemctl poweroff"),
+        ]:
+            pb = Gtk.Button(label=plabel)
+            pb.add_css_class("power-btn")
+            pb.connect("clicked", lambda _, c=pcmd: (self.win.close(), run_bg(c)))
+            pwr_row.append(pb)
+        left_col.append(pwr_row)
 
-        # ==================== TAB 3: WALLPAPERS ====================
+        # ---------- RIGHT COLUMN: MEDIA + SLIDERS + STACK ----------
+        media_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        media_card.add_css_class("media-card")
+        self.lbl_track = Gtk.Label(label="Nothing Playing", xalign=0, ellipsize=3)
+        self.lbl_track.add_css_class("media-title")
+        self.lbl_artist = Gtk.Label(label="Start audio in Firefox or Spotify", xalign=0, ellipsize=3)
+        self.lbl_artist.add_css_class("media-artist")
+        ctrl_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, halign=Gtk.Align.CENTER)
+        for sym, pcmd in [("◀◀", "playerctl previous"), ("▶ / ❚❚", "playerctl play-pause"), ("▶▶", "playerctl next")]:
+            b = Gtk.Button(label=sym)
+            b.add_css_class("media-btn")
+            b.connect("clicked", lambda _, c=pcmd: (run_bg(c), GLib.timeout_add(150, self.refresh_state)))
+            ctrl_row.append(b)
+        media_card.append(self.lbl_track)
+        media_card.append(self.lbl_artist)
+        media_card.append(ctrl_row)
+        right_col.append(media_card)
+
+        # Sliders Card
+        sliders_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        sliders_card.add_css_class("card")
+
+        vol_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self.btn_mute = Gtk.Button(label="VOL")
+        self.btn_mute.add_css_class("media-btn")
+        self.btn_mute.connect("clicked", lambda _: (run_bg("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), GLib.timeout_add(100, self.refresh_state)))
+        self.vol_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 2)
+        self.vol_scale.set_hexpand(True)
+        self.val_vol = Gtk.Label(label="70%", width_chars=4, xalign=1)
+        self.val_vol.add_css_class("val-badge")
+        def on_vol(s):
+            v = int(s.get_value())
+            self.val_vol.set_text(f"{v}%")
+            run_bg(f"wpctl set-volume @DEFAULT_AUDIO_SINK@ {v}%")
+        self.vol_scale.connect("value-changed", on_vol)
+        vol_row.append(self.btn_mute)
+        vol_row.append(self.vol_scale)
+        vol_row.append(self.val_vol)
+        sliders_card.append(vol_row)
+
+        if shutil.which("brightnessctl"):
+            bri_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            bri_lbl = Gtk.Label(label="BRI", width_chars=6)
+            bri_lbl.add_css_class("section-lbl")
+            self.bri_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 2)
+            self.bri_scale.set_hexpand(True)
+            try:
+                cur_b = int(subprocess.getoutput("brightnessctl -m").split(",")[3].rstrip("%"))
+            except Exception:
+                cur_b = 80
+            self.bri_scale.set_value(cur_b)
+            self.val_bri = Gtk.Label(label=f"{cur_b}%", width_chars=4, xalign=1)
+            self.val_bri.add_css_class("val-badge")
+            def on_bri(s):
+                v = int(s.get_value())
+                self.val_bri.set_text(f"{v}%")
+                run_bg(f"brightnessctl set {v}%")
+            self.bri_scale.connect("value-changed", on_bri)
+            bri_row.append(bri_lbl)
+            bri_row.append(self.bri_scale)
+            bri_row.append(self.val_bri)
+            sliders_card.append(bri_row)
+        right_col.append(sliders_card)
+
+        # Sub-tabs on the right column: Tweaks / Wallpapers / App Mixer
+        stack = Gtk.Stack()
+        stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        stack.set_transition_duration(160)
+        switcher = Gtk.StackSwitcher()
+        switcher.set_stack(stack)
+        switcher.set_halign(Gtk.Align.CENTER)
+        right_col.append(switcher)
+        right_col.append(stack)
+
+        # Sub-tab 1: Live Hyprland Tweaks
+        tweak_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        for tlabel, kw, lo, hi, default in [
+            ("OUTER GAPS",      "general:gaps_out",     0, 32, 10),
+            ("WINDOW ROUNDING", "decoration:rounding",  0, 24, 12),
+            ("BLUR STRENGTH",   "decoration:blur:size", 1, 14, 6),
+        ]:
+            tcard = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            tcard.add_css_class("card")
+            trow = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+            tl = Gtk.Label(label=tlabel, xalign=0, hexpand=True)
+            tl.add_css_class("section-lbl")
+            tv = Gtk.Label(label=f"{default} px", xalign=1)
+            tv.add_css_class("val-badge")
+            trow.append(tl)
+            trow.append(tv)
+            tscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, 1)
+            tscale.set_value(default)
+            def on_tweak(sc, k=kw, lbl=tv):
+                val = int(sc.get_value())
+                lbl.set_text(f"{val} px")
+                run_bg(f"hyprctl keyword {k} {val}")
+            tscale.connect("value-changed", on_tweak)
+            tcard.append(trow)
+            tcard.append(tscale)
+            tweak_box.append(tcard)
+        stack.add_titled(tweak_box, "tweaks", "Tweaks")
+
+        # Sub-tab 2: Wallpapers
         wall_scroll = Gtk.ScrolledWindow()
-        wall_scroll.set_min_content_height(280)
+        wall_scroll.set_min_content_height(190)
         wall_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         walls = sorted(glob.glob(os.path.expanduser("~/Pictures/Wallpapers/*.*")))
         for wp in walls:
             wbtn = Gtk.Button()
             wbtn.add_css_class("tile")
-            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             pic = Gtk.Picture.new_for_filename(wp)
-            pic.set_size_request(72, 42)
+            pic.set_size_request(110, 62)
             pic.set_can_shrink(True)
             row.append(pic)
             row.append(Gtk.Label(label=os.path.basename(wp), xalign=0, ellipsize=3))
@@ -409,38 +564,26 @@ class QPanel(Gtk.Application):
             wbtn.connect("clicked", lambda _, path=wp: run_bg(f"awww img '{path}' --transition-type grow --transition-duration 0.7"))
             wall_box.append(wbtn)
         wall_scroll.set_child(wall_box)
-        stack.add_titled(wall_scroll, "walls", "🖼 Walls")
+        stack.add_titled(wall_scroll, "walls", "Wallpapers")
 
-        # ==================== TAB 4: LIVE HYPRLAND TWEAKS ====================
-        tweak_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        for tlabel, kw, lo, hi, default in [
-            ("📐 Outer Gaps",      "general:gaps_out",     0, 32, 10),
-            ("🔲 Window Rounding", "decoration:rounding",  0, 24, 12),
-            ("💧 Blur Size",       "decoration:blur:size", 1, 14, 6),
-        ]:
-            tcard = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-            tcard.add_css_class("card")
-            tcard.append(Gtk.Label(label=tlabel, xalign=0))
-            tscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, 1)
-            tscale.set_value(default)
-            tscale.connect("value-changed", lambda sc, k=kw: run_bg(f"hyprctl keyword {k} {int(sc.get_value())}"))
-            tcard.append(tscale)
-            tweak_box.append(tcard)
-        stack.add_titled(tweak_box, "tweaks", "🎨 Tweaks")
-
-        # Power Strip
-        pwr_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, homogeneous=True)
-        for plabel, pcmd in [
-            ("🔒 Lock", "hyprlock"),
-            ("💤 Sleep", "systemctl suspend"),
-            ("🔄 Reboot", "systemctl reboot"),
-            ("⏻ Off", "systemctl poweroff"),
-        ]:
-            pb = Gtk.Button(label=plabel)
-            pb.add_css_class("power-btn")
-            pb.connect("clicked", lambda _, c=pcmd: (self.win.close(), run_bg(c)))
-            pwr_row.append(pb)
-        root.append(pwr_row)
+        # Sub-tab 3: Per-App Mixer
+        mixer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        streams = get_app_streams()
+        if not streams:
+            empty = Gtk.Label(label="No active per-app audio streams.\nStart playing media in Firefox or Spotify.", justify=Gtk.Justification.CENTER)
+            empty.add_css_class("card")
+            mixer_box.append(empty)
+        else:
+            for sid, sname in streams:
+                scard = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+                scard.add_css_class("card")
+                scard.append(Gtk.Label(label=sname, xalign=0))
+                sscale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 120, 2)
+                sscale.set_value(100)
+                sscale.connect("value-changed", lambda sc, i=sid: run_bg(f"pactl set-sink-input-volume {i} {int(sc.get_value())}%"))
+                scard.append(sscale)
+                mixer_box.append(scard)
+        stack.add_titled(mixer_box, "mixer", "App Mixer")
 
         self.win.set_child(root)
         self.refresh_state()
@@ -451,21 +594,23 @@ class QPanel(Gtk.Application):
         clock_str = time.strftime("%H:%M  •  %a %d %b")
         bat = get_battery()
         self.lbl_clock.set_text(f"{bat}  •  {clock_str}" if bat else clock_str)
+        self.lbl_meta.set_text(f"Arch Linux  •  Hyprland  •  {get_uptime()}")
 
         cpu_f = self.get_cpu_pct()
         temp = get_cpu_temp()
-        self.lbl_cpu.set_text(f"CPU {int(cpu_f * 100)}%" + (f"  ({temp})" if temp else ""))
+        self.val_cpu.set_text(f"{int(cpu_f * 100)}%" + (f"  •  {temp}" if temp else ""))
         self.bar_cpu.set_fraction(cpu_f)
 
         frac, ram_txt = get_ram()
-        self.lbl_ram.set_text(ram_txt)
+        self.val_ram.set_text(ram_txt)
         self.bar_ram.set_fraction(frac)
 
         try:
             vol_out = subprocess.getoutput("wpctl get-volume @DEFAULT_AUDIO_SINK@")
             muted = "[MUTED]" in vol_out
             val = int(float(vol_out.split()[1]) * 100)
-            self.btn_mute.set_label("🔇" if muted else "🔊")
+            self.btn_mute.set_label("MUTED" if muted else "VOL")
+            self.val_vol.set_text(f"{val}%")
             if abs(self.vol_scale.get_value() - val) > 3:
                 self.vol_scale.set_value(val)
         except Exception:
@@ -475,10 +620,10 @@ class QPanel(Gtk.Application):
             title = subprocess.getoutput("playerctl metadata title").strip()
             artist = subprocess.getoutput("playerctl metadata artist").strip()
             if title and "No players found" not in title:
-                self.lbl_track.set_text(f"🎵 {title}")
+                self.lbl_track.set_text(title)
                 self.lbl_artist.set_text(artist or "Playing")
             else:
-                self.lbl_track.set_text("🎵 Nothing Playing")
+                self.lbl_track.set_text("Nothing Playing")
                 self.lbl_artist.set_text("Start audio in Firefox or Spotify")
         except Exception:
             pass

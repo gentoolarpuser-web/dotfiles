@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+import ctypes
+# Preload libgtk4-layer-shell so Wayland layer-shell initializes before libwayland-client
+ctypes.CDLL("libgtk4-layer-shell.so")
+
+import gi
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
+
+import subprocess, time, re, requests, threading
+
+CSS = b"""
+window {
+    background-color: transparent;
+}
+.lyric-box {
+    background-color: rgba(30, 30, 46, 0.82);
+    border: 2px solid rgba(203, 166, 247, 0.75);
+    border-radius: 18px;
+    padding: 12px 28px;
+}
+.lyric-main {
+    color: #cba6f7;
+    font-family: "Noto Sans", "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+}
+.lyric-next {
+    color: #89b4fa;
+    font-family: "Noto Sans", "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0.85;
+}
+"""
+
+def get_state():
+    try:
+        players = subprocess.check_output(["playerctl", "-l"], stderr=subprocess.DEVNULL).decode().splitlines()
+        target = None
+        for pl in players:
+            st = subprocess.check_output(["playerctl", "-p", pl, "status"], stderr=subprocess.DEVNULL).decode().strip()
+            if st == "Playing":
+                target = pl
+                break
+        if not target and players:
+            target = players[0]
+        if not target:
+            return "", "", 0.0, "Stopped"
+        out = subprocess.check_output(
+            ["playerctl", "-p", target, "metadata", "--format", "{{artist}}\t{{title}}\t{{position}}\t{{status}}"],
+            stderr=subprocess.DEVNULL
+        ).decode().rstrip("\r\n")
+        parts = out.split("\t")
+        while len(parts) < 4:
+            parts.append("")
+        artist, title, pos_us, status = parts[:4]
+        artist = re.sub(r"\s*-\s*Topic$", "", artist, flags=re.I)
+        title  = re.sub(r"\s*[\(\[].*?(official|video|audio|lyrics|hd|4k).*?[\)\]]", "", title, flags=re.I)
+        if " - " in title and not artist:
+            artist, title = title.split(" - ", 1)
+        pos_val = float(pos_us) / 1_000_000.0 if pos_us.isdigit() else 0.0
+        return artist.strip(), title.strip(), pos_val, status.strip()
+    except Exception:
+        return "", "", 0.0, "Stopped"
+
+def fetch_lrc(artist, title):
+    base = "https://" + "lrclib.net/api"
+    hdrs = {"User-Agent": "QLyricsOverlay/1.0"}
+    try:
+        r = requests.get(base + "/get", params={"artist_name": artist, "track_name": title}, headers=hdrs, timeout=6)
+        if r.status_code == 200 and r.json().get("syncedLyrics"):
+            return r.json()["syncedLyrics"]
+        s = requests.get(base + "/search", params={"q": f"{artist} {title}"}, headers=hdrs, timeout=6)
+        if s.status_code == 200:
+            for item in s.json():
+                if item.get("syncedLyrics"):
+                    return item["syncedLyrics"]
+    except Exception:
+        pass
+    return None
+
+def parse_lrc(lrc):
+    raw_lines = []
+    for line in lrc.splitlines():
+        m = re.match(r"\[(\d+):(\d+(?:\.\d+)?)\](.*)", line)
+        if m:
+            t = int(m.group(1)) * 60 + float(m.group(2))
+            txt = m.group(3).strip() or "♪"
+            raw_lines.append((t, txt))
+    raw_lines.sort()
+
+    chunks = []
+    for i, (t_start, txt) in enumerate(raw_lines):
+        t_end = raw_lines[i + 1][0] if i + 1 < len(raw_lines) else t_start + 3.0
+        duration = max(0.5, min(t_end - t_start, 6.0))
+        words = txt.split()
+        if len(words) <= 3:
+            chunks.append((t_start, txt))
+        else:
+            groups = [" ".join(words[j:j+3]) for j in range(0, len(words), 3)]
+            for k, g in enumerate(groups):
+                chunks.append((t_start + (duration * k / len(groups)), g))
+    return chunks
+
+class LyricsOverlay(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="dev.gentoolarpuser.qlyrics")
+        self.last_track = None
+        self.lyrics = []
+        self.fetching = False
+        self.anchor_pos = 0.0
+        self.anchor_time = time.monotonic()
+        self.last_poll = 0.0
+        self.artist = ""
+        self.title = ""
+        self.status = "Stopped"
+
+    def do_activate(self):
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.win = Gtk.ApplicationWindow(application=self)
+        LayerShell.init_for_window(self.win)
+        LayerShell.set_layer(self.win, LayerShell.Layer.OVERLAY)
+        LayerShell.set_anchor(self.win, LayerShell.Edge.BOTTOM, True)
+        LayerShell.set_margin(self.win, LayerShell.Edge.BOTTOM, 28)
+        LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.NONE)
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.add_css_class("lyric-box")
+
+        self.lbl_main = Gtk.Label(label="♪ Waiting for music...")
+        self.lbl_main.add_css_class("lyric-main")
+
+        self.lbl_next = Gtk.Label(label="")
+        self.lbl_next.add_css_class("lyric-next")
+
+        box.append(self.lbl_main)
+        box.append(self.lbl_next)
+        self.win.set_child(box)
+        self.win.present()
+
+        # Make the overlay 100% click-through so mouse clicks pass straight to windows underneath
+        surface = self.win.get_surface()
+        if surface:
+            surface.set_input_region(cairo_empty_region())
+
+        GLib.timeout_add(40, self.tick)
+
+    def load_lyrics_async(self, artist, title):
+        self.fetching = True
+        def worker():
+            raw = fetch_lrc(artist, title)
+            parsed = parse_lrc(raw) if raw else []
+            def done():
+                self.lyrics = parsed
+                self.fetching = False
+                return False
+            GLib.idle_add(done)
+        threading.Thread(target=worker, daemon=True).start()
+
+    def tick(self):
+        now = time.monotonic()
+        if now - self.last_poll >= 1.0:
+            self.artist, self.title, self.anchor_pos, self.status = get_state()
+            self.anchor_time = now
+            self.last_poll = now
+
+        if not self.title:
+            self.win.set_visible(False)
+            return True
+
+        self.win.set_visible(True)
+
+        if (self.artist, self.title) != self.last_track:
+            self.last_track = (self.artist, self.title)
+            self.lyrics = []
+            self.lbl_main.set_text(f"    {self.title}")
+            self.lbl_next.set_text("Fetching synced lyrics...")
+            self.load_lyrics_async(self.artist, self.title)
+            return True
+
+        if self.fetching:
+            return True
+
+        if not self.lyrics:
+            self.lbl_main.set_text(f"    {self.artist} — {self.title}")
+            self.lbl_next.set_text("")
+            return True
+
+        pos = self.anchor_pos + (now - self.anchor_time)
+        cur_idx = 0
+        for i, (t, _) in enumerate(self.lyrics):
+            if pos >= t:
+                cur_idx = i
+
+        self.lbl_main.set_text(self.lyrics[cur_idx][1])
+        nxt = self.lyrics[cur_idx + 1][1] if cur_idx + 1 < len(self.lyrics) else ""
+        self.lbl_next.set_text(nxt)
+        return True
+
+def cairo_empty_region():
+    import cairo
+    return cairo.Region()
+
+if __name__ == "__main__":
+    import subprocess, os
+    pids = [p for p in subprocess.getoutput("pgrep -f 'python3.*qlyrics'").split() if int(p) != os.getpid()]
+    if pids:
+        for p in pids:
+            os.kill(int(p), 15)
+        raise SystemExit(0)
+    app = LyricsOverlay()
+    app.run(None)

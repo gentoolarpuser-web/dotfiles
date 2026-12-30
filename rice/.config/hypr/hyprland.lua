@@ -113,5 +113,8 @@ hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
 hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show run -theme ~/.config/rofi/dmenu.rasi"))
-hl.bind("SUPER + M", hl.dsp.exec_cmd("qlyrics"))
-hl.bind("SUPER + A", hl.dsp.exec_cmd("qpanel"))
+
+-- QPanel & QLyrics Wayland overlays
+local home = os.getenv("HOME")
+hl.bind("SUPER + A", hl.dsp.exec_cmd(home .. "/.local/bin/qpanel"))
+hl.bind("SUPER + M", hl.dsp.exec_cmd(home .. "/.local/bin/qlyrics"))
