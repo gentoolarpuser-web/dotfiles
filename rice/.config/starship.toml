@@ -6,6 +6,10 @@ $directory\
 [](bg:#181825 fg:#313244)\
 $git_branch\
 $git_status\
+$c\
+$lua\
+$python\
+$rust\
 [](bg:#1e1e2e fg:#181825)\
 $cmd_duration\
 $time\
@@ -19,26 +23,55 @@ format = "[$symbol ]($style)"
 
 [os.symbols]
 Arch = ""
+Linux = ""
 
 [directory]
 style = "bg:#313244 fg:#cdd6f4 bold"
 format = "[  $path ]($style)"
+read_only = " "
 truncation_length = 3
 truncation_symbol = "…/"
 
 [git_branch]
-symbol = ""
+symbol = ""
 style = "bg:#181825 fg:#89b4fa bold"
 format = "[ $symbol $branch ]($style)"
 
 [git_status]
 style = "bg:#181825 fg:#a6e3a1 bold"
-format = "[$all_status$ahead_behind ]($style)"
+conflicted = " "
+ahead = "${count} "
+behind = "${count} "
+untracked = " "
+modified = " "
+staged = " "
+deleted = " "
+format = "[$all_status$ahead_behind]($style)"
+
+[c]
+symbol = ""
+style = "bg:#181825 fg:#89dceb bold"
+format = "[ $symbol $version ]($style)"
+
+[lua]
+symbol = ""
+style = "bg:#181825 fg:#89b4fa bold"
+format = "[ $symbol $version ]($style)"
+
+[python]
+symbol = ""
+style = "bg:#181825 fg:#f9e2af bold"
+format = "[ $symbol $version ]($style)"
+
+[rust]
+symbol = ""
+style = "bg:#181825 fg:#fab387 bold"
+format = "[ $symbol $version ]($style)"
 
 [cmd_duration]
 min_time = 500
 style = "bg:#1e1e2e fg:#f5c2e7 bold"
-format = "[ 󱎫 $duration ]($style)"
+format = "[  $duration ]($style)"
 
 [time]
 disabled = false
@@ -47,5 +80,5 @@ style = "bg:#1e1e2e fg:#a6adc8 bold"
 format = "[  $time ]($style)"
 
 [character]
-success_symbol = "[❯](bold #a6e3a1)"
-error_symbol = "[❯](bold #f38ba8)"
+success_symbol = "[](bold #a6e3a1)"
+error_symbol = "[](bold #f38ba8)"
