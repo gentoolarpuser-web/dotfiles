@@ -60,6 +60,9 @@ step "5/8 Symlinking dotfiles via GNU Stow..."
 mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/Pictures/Wallpapers" "$HOME/.cache/awww"
 stow -v -R -d "$DOTFILES_DIR" -t "$HOME" rice
 chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
+if [[ $(ls -1 "$HOME/Pictures/Wallpapers" 2>/dev/null | wc -l) -lt 10 ]]; then
+  rm -rf /tmp/walls && git clone --depth 1 "https://github.com" /tmp/walls && find /tmp/walls -maxdepth 1 -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) | sort | head -n 100 | xargs -I {} cp -n "{}" "$HOME/Pictures/Wallpapers/" && rm -rf /tmp/walls
+fi
 ok "Dotfiles symlinked."
 
 step "6/8 Configuring SDDM login screen & wallpaper..."
