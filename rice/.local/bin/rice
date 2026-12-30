@@ -173,11 +173,26 @@ def replace_all_palettes(text, p):
     pattern = re.compile("|".join(re.escape(k) for k in sorted(mapping, key=len, reverse=True)), re.I)
     text = pattern.sub(lambda m: mapping[m.group(0).lower()], text)
 
-    # Also update rgba(r, g, b, alpha) base backgrounds so translucent glass stays transparent!
+    def hex_to_rgb_str(h):
+        h = h.lstrip("#")
+        return f"{int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)}"
+
+    # Update translucent base rgba(...)
     rgb_map = {pal["base_rgb"]: p["base_rgb"] for pal in PALETTES.values()}
     for old_rgb, new_rgb in rgb_map.items():
         if old_rgb != new_rgb:
             text = text.replace(f"rgba({old_rgb},", f"rgba({new_rgb},")
+
+    # Update translucent accent1 & accent2 border rgba(...)
+    new_a1_rgb = hex_to_rgb_str(p["accent1"])
+    new_a2_rgb = hex_to_rgb_str(p["accent2"])
+    for pal in PALETTES.values():
+        old_a1 = hex_to_rgb_str(pal["accent1"])
+        old_a2 = hex_to_rgb_str(pal["accent2"])
+        if old_a1 != new_a1_rgb:
+            text = text.replace(f"rgba({old_a1},", f"rgba({new_a1_rgb},")
+        if old_a2 != new_a2_rgb:
+            text = text.replace(f"rgba({old_a2},", f"rgba({new_a2_rgb},")
     return text
 
 def write_starship(p):
@@ -280,7 +295,13 @@ def apply_palette(key):
     # 5. Reload Waybar, SwayNC & Hyprland Borders
     run_bg("killall -9 waybar; sleep 0.15; waybar")
     run_bg("swaync-client -rs")
-    run_bg(f"hyprctl keyword general:col.active_border 'rgba({p['hypr_a1']}) rgba({p['hypr_a2']}) 45deg'")
+    run_bg(f"hyprctl keyword general:col.active_border rgba({p['hypr_a1']}) rgba({p['hypr_a2']}) 45deg")
+    hl_p = f"{home}/.config/hypr/hyprland.lua"
+    if os.path.exists(hl_p):
+        hls = open(hl_p).read()
+        hls = re.sub(r'rgba\([0-9a-fA-F]{8}\)\s+rgba\([0-9a-fA-F]{8}\)', f"rgba({p['hypr_a1']}) rgba({p['hypr_a2']})", hls)
+        if os.path.islink(hl_p): os.unlink(hl_p)
+        open(hl_p, "w").write(hls)
     run_bg(f"{home}/.local/bin/qsounds panel")
     print(f"{p['icon']} Applied {p['name']} (with 0.85 Kitty transparency & Starship prompt)!")
 
