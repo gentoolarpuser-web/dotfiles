@@ -1,0 +1,62 @@
+* {
+    font-family: "JetBrainsMono Nerd Font", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NF", "Symbols Nerd Font", "Symbols Nerd Font Mono", sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+}
+
+window#waybar {
+    background: transparent;
+}
+
+#custom-launcher,
+#workspaces,
+#window,
+#clock,
+#pulseaudio,
+#network,
+#battery,
+#custom-power {
+    background: rgba(17, 17, 27, 0.82);
+    color: #cdd6f4;
+    padding: 0 12px;
+    border: 1px solid rgba(137, 180, 250, 0.25);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+#custom-launcher {
+    color: #89b4fa;
+    font-size: 15px;
+    padding: 0 14px;
+}
+
+#workspaces button {
+    padding: 0 7px;
+    color: #6c7086;
+    background: transparent;
+    transition: all 0.2s ease;
+}
+
+#workspaces button.active {
+    color: #cba6f7;
+    background: rgba(203, 166, 247, 0.16);
+    border-radius: 8px;
+}
+
+#workspaces button:hover {
+    color: #89b4fa;
+}
+
+#clock {
+    color: #f5c2e7;
+    border: 1px solid rgba(203, 166, 247, 0.35);
+}
+
+#pulseaudio { color: #89dceb; }
+#network    { color: #a6e3a1; }
+#battery    { color: #f9e2af; }
+#custom-power {
+    color: #f38ba8;
+    padding: 0 13px;
+}
