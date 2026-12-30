@@ -9,6 +9,7 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("swaync")
   hl.exec_cmd("hypridle")
   hl.exec_cmd("systemctl --user start hyprpolkitagent")
+  hl.exec_cmd("/home/nyq/.local/bin/qsounds")
 end)
 
 -- 3. Visuals, gaps, borders & blur
