@@ -4,6 +4,25 @@ import os, sys, re, json, subprocess, glob, random
 STATE_FILE = os.path.expanduser("~/.cache/rice-theme.json")
 
 PALETTES = {
+        "aero": {
+        "name": "Frutiger Aero Glass",
+        "icon": "🫧",
+        "base": "#07223d",
+        "base_rgb": "7, 34, 61",
+        "mantle": "#05192e",
+        "crust": "#03101f",
+        "surface0": "#0e3c68",
+        "text": "#f0f9ff",
+        "subtext": "#bae6fd",
+        "accent1": "#38bdf8",
+        "accent2": "#22d3ee",
+        "accent3": "#4ade80",
+        "hypr_a1": "38bdf8ee",
+        "hypr_a2": "4ade80ee",
+        "red": "#fb7185",
+        "green": "#4ade80",
+        "kitty": "Catppuccin-Mocha"
+    },
     "mocha": {
         "name": "Catppuccin Mocha", "icon": "🌌",
         "base": "#1e1e2e", "base_rgb": "30, 30, 46", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
