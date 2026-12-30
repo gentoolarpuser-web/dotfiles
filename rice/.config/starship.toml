@@ -1,36 +1,51 @@
-add_newline = true
-
 format = """
-[](#cba6f7)$os$username[](bg:#89b4fa fg:#cba6f7)$directory[](bg:#313244 fg:#89b4fa)$git_branch$git_status[](fg:#313244)
-$character"""
+[](#cba6f7)\
+$os\
+[](bg:#313244 fg:#cba6f7)\
+$directory\
+[](bg:#181825 fg:#313244)\
+$git_branch\
+$git_status\
+[](bg:#1e1e2e fg:#181825)\
+$cmd_duration\
+$time\
+[ ](fg:#1e1e2e)\
+$line_break$character"""
 
 [os]
 disabled = false
-style = "bg:#cba6f7 fg:#1e1e2e bold"
-[os.symbols]
-Arch = " "
+style = "bg:#cba6f7 fg:#11111b bold"
+format = "[$symbol ]($style)"
 
-[username]
-show_always = true
-style_user = "bg:#cba6f7 fg:#1e1e2e bold"
-format = "[$user ]($style)"
+[os.symbols]
+Arch = ""
 
 [directory]
-style = "bg:#89b4fa fg:#1e1e2e bold"
+style = "bg:#313244 fg:#cdd6f4 bold"
 format = "[  $path ]($style)"
 truncation_length = 3
 truncation_symbol = "…/"
 
 [git_branch]
-symbol = ""
-style = "bg:#313244 fg:#cdd6f4 bold"
+symbol = ""
+style = "bg:#181825 fg:#89b4fa bold"
 format = "[ $symbol $branch ]($style)"
 
 [git_status]
-style = "bg:#313244 fg:#f38ba8 bold"
+style = "bg:#181825 fg:#a6e3a1 bold"
 format = "[$all_status$ahead_behind ]($style)"
 
+[cmd_duration]
+min_time = 500
+style = "bg:#1e1e2e fg:#f5c2e7 bold"
+format = "[ 󱎫 $duration ]($style)"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "bg:#1e1e2e fg:#a6adc8 bold"
+format = "[  $time ]($style)"
+
 [character]
-success_symbol = "[❯](bold #cba6f7)"
+success_symbol = "[❯](bold #a6e3a1)"
 error_symbol = "[❯](bold #f38ba8)"
-vimcmd_symbol = "[❮](bold #a6e3a1)"
