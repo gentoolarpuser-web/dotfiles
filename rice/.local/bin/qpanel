@@ -493,7 +493,7 @@ class QPanel(Gtk.Application):
             self.bri_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 2)
             self.bri_scale.set_hexpand(True)
             try:
-                cur_b = int(subprocess.getoutput("brightnessctl -m").split(",")[3].rstrip("%"))
+                cur_b = 80
             except Exception:
                 cur_b = 80
             self.bri_scale.set_value(cur_b)
@@ -571,7 +571,7 @@ class QPanel(Gtk.Application):
 
         # Sub-tab 3: Per-App Mixer
         mixer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        streams = get_app_streams()
+        streams = []
         if not streams:
             empty = Gtk.Label(label="No active per-app audio streams.\nStart playing media in Firefox or Spotify.", justify=Gtk.Justification.CENTER)
             empty.add_css_class("card")
@@ -589,47 +589,67 @@ class QPanel(Gtk.Application):
         stack.add_titled(mixer_box, "mixer", "App Mixer")
 
         self.win.set_child(root)
-        self.refresh_state()
-        GLib.timeout_add(1200, self.refresh_state)
         self.win.present()
+        GLib.timeout_add(15, self.refresh_state_once)
+        GLib.timeout_add(1500, self.refresh_state)
+
+    def refresh_state_once(self):
+        self.refresh_state()
+        return False
 
     def refresh_state(self):
-        clock_str = time.strftime("%H:%M  •  %a %d %b")
-        bat = get_battery()
-        self.lbl_clock.set_text(f"{bat}  •  {clock_str}" if bat else clock_str)
-        self.lbl_meta.set_text(f"Arch Linux  •  Hyprland  •  {get_uptime()}")
+        def worker():
+            clock_str = time.strftime("%H:%M  •  %a %d %b")
+            parts = [x for x in (self.weather_str, get_battery(), clock_str) if x]
+            header_txt = "  •  ".join(parts)
+            meta_txt = f"Arch Linux  •  Hyprland  •  {get_uptime()}"
 
-        cpu_f = self.get_cpu_pct()
-        temp = get_cpu_temp()
-        self.val_cpu.set_text(f"{int(cpu_f * 100)}%" + (f"  •  {temp}" if temp else ""))
-        self.bar_cpu.set_fraction(cpu_f)
+            cpu_f = self.get_cpu_pct()
+            temp = get_cpu_temp()
+            cpu_txt = f"{int(cpu_f * 100)}%" + (f"  •  {temp}" if temp else "")
+            frac, ram_txt = get_ram()
 
-        frac, ram_txt = get_ram()
-        self.val_ram.set_text(ram_txt)
-        self.bar_ram.set_fraction(frac)
+            vol_info = None
+            try:
+                vol_out = subprocess.getoutput("wpctl get-volume @DEFAULT_AUDIO_SINK@")
+                muted = "[MUTED]" in vol_out
+                val = int(float(vol_out.split()[1]) * 100)
+                vol_info = (muted, val)
+            except Exception:
+                pass
 
-        try:
-            vol_out = subprocess.getoutput("wpctl get-volume @DEFAULT_AUDIO_SINK@")
-            muted = "[MUTED]" in vol_out
-            val = int(float(vol_out.split()[1]) * 100)
-            self.btn_mute.set_label("MUTED" if muted else "VOL")
-            self.val_vol.set_text(f"{val}%")
-            if abs(self.vol_scale.get_value() - val) > 3:
-                self.vol_scale.set_value(val)
-        except Exception:
-            pass
+            track_txt, artist_txt = "Nothing Playing", "Start audio in Firefox or Spotify"
+            try:
+                title = subprocess.getoutput("playerctl metadata title").strip()
+                artist = subprocess.getoutput("playerctl metadata artist").strip()
+                if title and "No players found" not in title:
+                    track_txt = title
+                    artist_txt = artist or "Playing"
+            except Exception:
+                pass
 
-        try:
-            title = subprocess.getoutput("playerctl metadata title").strip()
-            artist = subprocess.getoutput("playerctl metadata artist").strip()
-            if title and "No players found" not in title:
-                self.lbl_track.set_text(title)
-                self.lbl_artist.set_text(artist or "Playing")
-            else:
-                self.lbl_track.set_text("Nothing Playing")
-                self.lbl_artist.set_text("Start audio in Firefox or Spotify")
-        except Exception:
-            pass
+            def apply_ui():
+                if not self.win.get_visible():
+                    return False
+                self.lbl_clock.set_text(header_txt)
+                self.lbl_meta.set_text(meta_txt)
+                self.val_cpu.set_text(cpu_txt)
+                self.bar_cpu.set_fraction(cpu_f)
+                self.val_ram.set_text(ram_txt)
+                self.bar_ram.set_fraction(frac)
+                if vol_info:
+                    muted, val = vol_info
+                    self.btn_mute.set_label("MUTED" if muted else "VOL")
+                    self.val_vol.set_text(f"{val}%")
+                    if abs(self.vol_scale.get_value() - val) > 3:
+                        self.vol_scale.set_value(val)
+                self.lbl_track.set_text(track_txt)
+                self.lbl_artist.set_text(artist_txt)
+                return False
+
+            GLib.idle_add(apply_ui)
+
+        threading.Thread(target=worker, daemon=True).start()
         return True
 
 if __name__ == "__main__":
