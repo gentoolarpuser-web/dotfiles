@@ -122,4 +122,13 @@ hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qsounds")
 hl.bind(mod .. " + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
 hl.bind(mod .. " + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
+hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
+hl.bind(mod .. " + T", hl.dsp.exec_cmd("/home/nyq/.local/bin/rice -menu"))
+
+-- Custom Q-Suite, Rice & Launcher Keybinds
+hl.bind(mod .. " + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
+hl.bind(mod .. " + T", hl.dsp.exec_cmd("/home/nyq/.local/bin/rice -menu"))
+hl.bind(mod .. " + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
+hl.bind(mod .. " + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("rofi -show drun -theme /home/nyq/.config/rofi/dmenu.rasi"))
+hl.dsp.exec_cmd("/home/nyq/.local/bin/qsounds")
