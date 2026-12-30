@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import ctypes, subprocess
+import threading, random, ctypes, subprocess
 subprocess.Popen(["/home/nyq/.local/bin/qsounds", "panel"])
 import ctypes, os, subprocess, shutil, glob, time
 ctypes.CDLL("libgtk4-layer-shell.so")
@@ -554,26 +554,18 @@ class QPanel:
             tweak_box.append(tcard)
         stack.add_titled(tweak_box, "tweaks", "Tweaks")
 
-        # Sub-tab 2: Wallpapers
-        wall_scroll = Gtk.ScrolledWindow()
-        wall_scroll.set_min_content_height(190)
-        wall_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        # Sub-tab 2: Wallpapers (Instant launcher to QWall)
+        wall_outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         walls = sorted(glob.glob(os.path.expanduser("~/Pictures/Wallpapers/*.*")))
-        for wp in walls:
-            wbtn = Gtk.Button()
-            wbtn.add_css_class("tile")
-            row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(wp, 140, 80, True)
-            pic = Gtk.Picture.new_for_pixbuf(pb)
-            pic.set_size_request(110, 62)
-            pic.set_can_shrink(True)
-            row.append(pic)
-            row.append(Gtk.Label(label=os.path.basename(wp), xalign=0, ellipsize=3))
-            wbtn.set_child(row)
-            wbtn.connect("clicked", lambda _, path=wp: run_bg(f"awww img '{path}' --transition-type grow --transition-duration 0.7"))
-            wall_box.append(wbtn)
-        wall_scroll.set_child(wall_box)
-        stack.add_titled(wall_scroll, "walls", "Wallpapers")
+        open_qwall_btn = Gtk.Button(label=f"Open Full Wallpaper Gallery ({len(walls)} walls)")
+        open_qwall_btn.add_css_class("tile-active")
+        open_qwall_btn.connect("clicked", lambda _: (self.win.close(), run_bg(os.path.expanduser("~/.local/bin/qwall"))))
+        rand_btn = Gtk.Button(label="Shuffle Random Wallpaper")
+        rand_btn.add_css_class("tile")
+        rand_btn.connect("clicked", lambda _: run_bg(f"awww img '{random.choice(walls)}' --transition-type grow --transition-duration 0.7") if walls else None)
+        wall_outer.append(open_qwall_btn)
+        wall_outer.append(rand_btn)
+        stack.add_titled(wall_outer, "walls", "Walls")
 
         # Sub-tab 3: Per-App Mixer
         mixer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
