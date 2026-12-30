@@ -1,7 +1,7 @@
 {
   "$schema": "https://github.com",
   "logo": {
-    "type": "small",
+    "type": "auto",
     "color": {
       "1": "#cba6f7",
       "2": "#89b4fa"
@@ -17,16 +17,6 @@
     "color": {
       "keys": "#cba6f7",
       "title": "#f5c2e7"
-    },
-    "bar": {
-      "width": 12,
-      "char": {
-        "elapsed": "█",
-        "total": "░"
-      }
-    },
-    "percent": {
-      "type": 1
     }
   },
   "modules": [
@@ -36,59 +26,83 @@
     },
     {
       "type": "custom",
-      "format": "╭────────────────────────────────────╮"
+      "format": "╭────────────   nyqQ System ────────────╮"
     },
     {
       "type": "os",
-      "key": "│  OS     "
+      "key": "│  OS       "
     },
     {
       "type": "kernel",
-      "key": "│  Kernel "
-    },
-    {
-      "type": "wm",
-      "key": "│  WM     "
-    },
-    {
-      "type": "terminal",
-      "key": "│  Term   "
-    },
-    {
-      "type": "packages",
-      "key": "│  Pkgs   "
+      "key": "│  Kernel   "
     },
     {
       "type": "uptime",
-      "key": "│  Uptime "
+      "key": "│  Uptime   "
+    },
+    {
+      "type": "packages",
+      "key": "│  Pkgs     "
+    },
+    {
+      "type": "shell",
+      "key": "│  Shell    "
+    },
+    {
+      "type": "wm",
+      "key": "│  WM       "
+    },
+    {
+      "type": "terminal",
+      "key": "│  Term     "
+    },
+    {
+      "type": "terminalfont",
+      "key": "│  Font     "
     },
     {
       "type": "custom",
-      "format": "├────────────────────────────────────┤"
+      "format": "├────────────   Hardware ───────────────┤"
+    },
+    {
+      "type": "host",
+      "key": "│  Host     "
     },
     {
       "type": "cpu",
-      "key": "│  CPU    "
+      "key": "│  CPU      "
     },
     {
       "type": "gpu",
-      "key": "│  GPU    "
+      "key": "│  GPU      "
+    },
+    {
+      "type": "display",
+      "key": "│  Display  "
     },
     {
       "type": "memory",
-      "key": "│  RAM    "
+      "key": "│  RAM      "
+    },
+    {
+      "type": "swap",
+      "key": "│  Swap     "
     },
     {
       "type": "disk",
-      "key": "│  Disk   "
+      "key": "│  Disk     "
     },
     {
       "type": "battery",
-      "key": "│  Bat    "
+      "key": "│  Battery  "
+    },
+    {
+      "type": "poweradapter",
+      "key": "│  Power    "
     },
     {
       "type": "custom",
-      "format": "╰────────────────────────────────────╯"
+      "format": "╰────────────────────────────────────────╯"
     },
     {
       "type": "colors",
