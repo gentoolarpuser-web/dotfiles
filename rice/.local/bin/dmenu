@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec rofi -dmenu -theme ~/.config/rofi/dmenu.rasi "$@"

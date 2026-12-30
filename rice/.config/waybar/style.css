@@ -1,0 +1,104 @@
+* {
+  font-family: "JetBrainsMono Nerd Font", "JetBrainsMono Nerd Font Mono", "JetBrainsMono NF", "Symbols Nerd Font", "Symbols Nerd Font Mono", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  min-height: 0;
+}
+
+window#waybar {
+  background: transparent;
+}
+
+#custom-launcher,
+#workspaces,
+#window,
+#clock,
+#pulseaudio,
+#backlight,
+#network,
+#battery,
+#tray,
+#custom-swaync,
+#custom-power {
+  background-color: rgba(30, 30, 46, 0.88);
+  padding: 6px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(203, 166, 247, 0.25);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+#custom-launcher {
+  color: #89b4fa;
+  font-size: 16px;
+  padding: 6px 16px 6px 13px;
+}
+
+#workspaces {
+  padding: 4px 8px;
+}
+
+#workspaces button {
+  color: #6c7086;
+  padding: 2px 8px;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+#workspaces button.active {
+  color: #1e1e2e;
+  background: linear-gradient(45deg, #cba6f7, #89b4fa);
+  padding: 2px 14px;
+}
+
+#workspaces button:hover {
+  background: rgba(88, 91, 112, 0.4);
+  color: #cdd6f4;
+}
+
+#window {
+  color: #bac2de;
+}
+
+window#waybar.empty #window {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+#clock {
+  color: #cba6f7;
+}
+
+#pulseaudio {
+  color: #f9e2af;
+}
+
+#backlight {
+  color: #fab387;
+}
+
+#network {
+  color: #94e2d5;
+}
+
+#battery {
+  color: #a6e3a1;
+}
+
+#battery.warning {
+  color: #fab387;
+}
+
+#battery.critical {
+  color: #f38ba8;
+}
+
+#custom-swaync {
+  color: #89dceb;
+}
+
+#custom-power {
+  color: #f38ba8;
+  padding: 6px 15px 6px 13px;
+}

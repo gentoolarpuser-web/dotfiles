@@ -1,0 +1,36 @@
+add_newline = true
+
+format = """
+[](#cba6f7)$os$username[](bg:#89b4fa fg:#cba6f7)$directory[](bg:#313244 fg:#89b4fa)$git_branch$git_status[](fg:#313244)
+$character"""
+
+[os]
+disabled = false
+style = "bg:#cba6f7 fg:#1e1e2e bold"
+[os.symbols]
+Arch = " "
+
+[username]
+show_always = true
+style_user = "bg:#cba6f7 fg:#1e1e2e bold"
+format = "[$user ]($style)"
+
+[directory]
+style = "bg:#89b4fa fg:#1e1e2e bold"
+format = "[  $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = ""
+style = "bg:#313244 fg:#cdd6f4 bold"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:#313244 fg:#f38ba8 bold"
+format = "[$all_status$ahead_behind ]($style)"
+
+[character]
+success_symbol = "[❯](bold #cba6f7)"
+error_symbol = "[❯](bold #f38ba8)"
+vimcmd_symbol = "[❮](bold #a6e3a1)"

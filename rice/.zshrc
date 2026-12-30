@@ -1,0 +1,40 @@
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt SHARE_HISTORY
+autoload -Uz compinit && compinit
+
+# Zsh plugins
+source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+# Prompt, smart cd & fuzzy finder
+eval "$(starship init zsh)"
+eval "$(zoxide init zsh)"
+source <(fzf --zsh)
+
+# Modern CLI replacements
+alias ls="eza --icons --group-directories-first"
+alias ll="eza -la --icons --group-directories-first"
+alias tree="eza --tree --icons"
+alias cat="bat --style=plain"
+alias cd="z"
+
+# Larp & showcase commands
+alias fish="asciiquarium"
+alias train="sl"
+alias flex="fastfetch"
+
+# Startup banner
+figlet -f slant "arch-btw" | lolcat
+
+# pfetch-rs minimal Catppuccin config
+export PF_INFO="ascii title os kernel wm shell term memory palette"
+export PF_ASCII="arch"
+export PF_SEP="  "
+export PF_COL1=5
+export PF_COL2=7
+export PF_COL3=4
+export PF_ALIGN=10
+alias matrix="cmatrix -b -C magenta"
+export PATH="$HOME/.local/bin:$PATH"

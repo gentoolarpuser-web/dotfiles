@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+import subprocess, time, re, requests, shutil, sys, select, termios, tty
+
+GRADIENT = [
+    "\033[38;2;245;194;231m",
+    "\033[38;2;203;166;247m",
+    "\033[38;2;180;190;254m",
+    "\033[38;2;137;180;250m",
+    "\033[38;2;137;220;235m",
+]
+BLUE  = "\033[38;2;137;180;250m"
+DIM   = "\033[38;2;108;112;134m"
+RESET = "\033[0m"
+
+FONT = {
+    "A": [" ███ ", "█   █", "█████", "█   █", "█   █"],
+    "B": ["████ ", "█   █", "████ ", "█   █", "████ "],
+    "C": [" ████", "█    ", "█    ", "█    ", " ████"],
+    "D": ["████ ", "█   █", "█   █", "█   █", "████ "],
+    "E": ["█████", "█    ", "████ ", "█    ", "█████"],
+    "F": ["█████", "█    ", "████ ", "█    ", "█    "],
+    "G": [" ████", "█    ", "█  ██", "█   █", " ████"],
+    "H": ["█   █", "█   █", "█████", "█   █", "█   █"],
+    "I": ["█████", "  █  ", "  █  ", "  █  ", "█████"],
+    "J": ["  ███", "    █", "    █", "█   █", " ███ "],
+    "K": ["█   █", "█  █ ", "███  ", "█  █ ", "█   █"],
+    "L": ["█    ", "█    ", "█    ", "█    ", "█████"],
+    "M": ["█   █", "██ ██", "█ █ █", "█   █", "█   █"],
+    "N": ["█   █", "██  █", "█ █ █", "█  ██", "█   █"],
+    "O": [" ███ ", "█   █", "█   █", "█   █", " ███ "],
+    "P": ["████ ", "█   █", "████ ", "█    ", "█    "],
+    "Q": [" ███ ", "█   █", "█ █ █", "█  ██", " ████"],
+    "R": ["████ ", "█   █", "████ ", "█  █ ", "█   █"],
+    "S": [" ████", "█    ", " ███ ", "    █", "████ "],
+    "T": ["█████", "  █  ", "  █  ", "  █  ", "  █  "],
+    "U": ["█   █", "█   █", "█   █", "█   █", " ███ "],
+    "V": ["█   █", "█   █", "█   █", " █ █ ", "  █  "],
+    "W": ["█   █", "█   █", "█ █ █", "██ ██", "█   █"],
+    "X": ["█   █", " █ █ ", "  █  ", " █ █ ", "█   █"],
+    "Y": ["█   █", " █ █ ", "  █  ", "  █  ", "  █  "],
+    "Z": ["█████", "   █ ", "  █  ", " █   ", "█████"],
+    "0": [" ███ ", "█  ██", "█ █ █", "██  █", " ███ "],
+    "1": ["  █  ", " ██  ", "  █  ", "  █  ", "█████"],
+    "2": ["████ ", "    █", " ███ ", "█    ", "█████"],
+    "3": ["████ ", "    █", " ███ ", "    █", "████ "],
+    "4": ["█   █", "█   █", "█████", "    █", "    █"],
+    "5": ["█████", "█    ", "████ ", "    █", "████ "],
+    "6": [" ████", "█    ", "████ ", "█   █", " ███ "],
+    "7": ["█████", "    █", "   █ ", "  █  ", "  █  "],
+    "8": [" ███ ", "█   █", " ███ ", "█   █", " ███ "],
+    "9": [" ███ ", "█   █", " ████", "    █", "████ "],
+    "!": ["  █  ", "  █  ", "  █  ", "     ", "  █  "],
+    "?": [" ███ ", "    █", "  ██ ", "     ", "  █  "],
+    "'": ["  █  ", "  █  ", "     ", "     ", "     "],
+    "-": ["     ", "     ", " ███ ", "     ", "     "],
+    "♪": ["  ███", "  █ █", "  █  ", "███  ", "███  "],
+    " ": ["   ", "   ", "   ", "   ", "   "],
+}
+
+def get_state():
+    try:
+        out = subprocess.check_output(
+            ["playerctl", "metadata", "--format", "{{artist}}\t{{title}}\t{{position}}\t{{status}}"],
+            stderr=subprocess.DEVNULL
+        ).decode().strip()
+        artist, title, pos_us, status = out.split("\t")
+        artist = re.sub(r"\s*-\s*Topic$", "", artist, flags=re.I)
+        title  = re.sub(r"\s*[\(\[].*?(official|video|audio|lyrics|hd|4k).*?[\)\]]", "", title, flags=re.I)
+        if " - " in title and not artist:
+            artist, title = title.split(" - ", 1)
+        return artist.strip(), title.strip(), float(pos_us) / 1_000_000.0, status.strip()
+    except Exception:
+        return "", "", 0.0, "Stopped"
+
+def fetch_lrc(artist, title):
+    base = "https://" + "lrclib.net/api"
+    hdrs = {"User-Agent": "ArchRiceLyrics/5.0"}
+    try:
+        r = requests.get(base + "/get", params={"artist_name": artist, "track_name": title}, headers=hdrs, timeout=6)
+        if r.status_code == 200 and r.json().get("syncedLyrics"):
+            return r.json()["syncedLyrics"]
+        s = requests.get(base + "/search", params={"q": f"{artist} {title}"}, headers=hdrs, timeout=6)
+        if s.status_code == 200:
+            for item in s.json():
+                if item.get("syncedLyrics"):
+                    return item["syncedLyrics"]
+    except Exception:
+        pass
+    return None
+
+def parse_lrc(lrc):
+    raw_lines = []
+    for line in lrc.splitlines():
+        m = re.match(r"\[(\d+):(\d+(?:\.\d+)?)\](.*)", line)
+        if m:
+            t = int(m.group(1)) * 60 + float(m.group(2))
+            txt = re.sub(r"[^\w\s'!?-]", "", m.group(3)).strip() or "♪"
+            raw_lines.append((t, txt))
+    raw_lines.sort()
+
+    chunks = []
+    for i, (t_start, txt) in enumerate(raw_lines):
+        t_end = raw_lines[i + 1][0] if i + 1 < len(raw_lines) else t_start + 3.0
+        duration = max(0.5, min(t_end - t_start, 6.0))
+        words = txt.split()
+        if len(words) <= 2:
+            chunks.append((t_start, txt))
+        else:
+            groups = [" ".join(words[j:j+2]) for j in range(0, len(words), 2)]
+            for k, g in enumerate(groups):
+                chunks.append((t_start + (duration * k / len(groups)), g))
+    return chunks
+
+def render_blocks(text, next_text, cols, rows):
+    up = text.upper()
+    glyphs = [FONT.get(ch, FONT[" "]) for ch in up]
+    block_lines = [" ".join(g[row] for g in glyphs) for row in range(5)]
+
+    if glyphs and len(block_lines[0]) > cols - 4 and " " in up:
+        parts = up.split(" ", 1)
+        block_lines = []
+        for idx, p in enumerate(parts):
+            pg = [FONT.get(ch, FONT[" "]) for ch in p]
+            block_lines.extend([" ".join(g[row] for g in pg) for row in range(5)])
+            if idx == 0:
+                block_lines.append("")
+
+    top_pad = max(1, (rows - len(block_lines) - 2) // 2)
+    out = ["\n" * top_pad]
+    for idx, l in enumerate(block_lines):
+        color = GRADIENT[idx % len(GRADIENT)]
+        pad = max(0, (cols - len(l)) // 2)
+        out.append(" " * pad + color + l + RESET)
+    if next_text:
+        nxt = f"next   {next_text}"
+        out.append("\n" + " " * max(0, (cols - len(nxt)) // 2) + DIM + nxt + RESET)
+    return "\n".join(out)
+
+old_settings = termios.tcgetattr(sys.stdin)
+last_track = None
+lyrics = []
+offset = 0.0
+last_frame = ""
+anchor_pos = 0.0
+anchor_time = time.monotonic()
+last_poll = 0.0
+artist = title = status = ""
+
+try:
+    tty.setcbreak(sys.stdin.fileno())
+    sys.stdout.write("\033[?25l\033[2J")
+    while True:
+        while select.select([sys.stdin], [], [], 0)[0]:
+            ch = sys.stdin.read(1)
+            if ch in ("+", "="):
+                offset += 0.25
+            elif ch in ("-", "_"):
+                offset -= 0.25
+            elif ch == "0":
+                offset = 0.0
+            elif ch in ("q", "Q"):
+                raise KeyboardInterrupt
+
+        now = time.monotonic()
+        # Poll playerctl only once per second; use monotonic high-precision clock in between
+        if now - last_poll >= 1.0:
+            artist, title, anchor_pos, status = get_state()
+            anchor_time = now
+            last_poll = now
+
+        cols, rows = shutil.get_terminal_size((80, 24))
+        if not title:
+            frame = "\033[H\033[J" + DIM + "Waiting for music..." + RESET
+            if frame != last_frame:
+                sys.stdout.write(frame)
+                sys.stdout.flush()
+                last_frame = frame
+            time.sleep(0.2)
+            continue
+
+        if (artist, title) != last_track:
+            last_track = (artist, title)
+            offset = 0.0
+            sys.stdout.write("\033[H\033[J" + BLUE + f"Loading: {artist} - {title}..." + RESET)
+            sys.stdout.flush()
+            raw = fetch_lrc(artist, title)
+            lyrics = parse_lrc(raw) if raw else []
+            last_frame = ""
+
+        elapsed = (now - anchor_time) if status == "Playing" else 0.0
+        pos = anchor_pos + elapsed + offset
+
+        header = f"    {artist} — {title}   [sync: {offset:+.2f}s | +/- 0.25s | q quit]"
+        head_line = " " * max(0, (cols - len(header)) // 2) + BLUE + header + RESET
+
+        if not lyrics:
+            body = "\n" * (rows // 2) + " " * max(0, (cols - 22) // 2) + DIM + "No synced lyrics found" + RESET
+        else:
+            cur_idx = 0
+            for i, (t, _) in enumerate(lyrics):
+                if pos >= t:
+                    cur_idx = i
+            current = lyrics[cur_idx][1]
+            nxt = lyrics[cur_idx + 1][1] if cur_idx + 1 < len(lyrics) else ""
+            body = render_blocks(current, nxt, cols, rows - 3)
+
+        frame = "\033[H\033[J" + head_line + "\n" + body
+        if frame != last_frame:
+            sys.stdout.write(frame)
+            sys.stdout.flush()
+            last_frame = frame
+
+        time.sleep(0.03)
+except KeyboardInterrupt:
+    pass
+finally:
+    termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_settings)
+    sys.stdout.write("\033[?25h\033[2J\033[H" + RESET)
