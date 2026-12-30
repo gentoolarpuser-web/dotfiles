@@ -1,50 +1,84 @@
 * {
-  bg: #1e1e2eee;
-  fg: #cdd6f4;
-  accent: #cba6f7;
-  background-color: transparent;
-  text-color: @fg;
-  font: "JetBrainsMono Nerd Font 12";
+    bg:          #1e1e2e;
+    bg-alt:      #313244;
+    fg:          #cdd6f4;
+    fg-muted:    #a6adc8;
+    accent:      #cba6f7;
+    crust:       #11111b;
+
+    background-color: transparent;
+    text-color:       @fg;
+    font:             "JetBrainsMono Nerd Font 12";
 }
 
 window {
-  location: north;
-  anchor: north;
-  width: 100%;
-  background-color: @bg;
-  border: 0px 0px 2px 0px;
-  border-color: @accent;
-  padding: 6px 14px;
+    width:            560px;
+    background-color: rgba(30, 30, 46, 0.94);
+    border:           2px;
+    border-color:     @accent;
+    border-radius:    18px;
+    padding:          16px;
 }
 
 mainbox {
-  orientation: horizontal;
-  children: [ prompt, entry, listview ];
-  spacing: 12px;
+    spacing:          12px;
+    children:         [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius:    12px;
+    padding:          10px 14px;
+    spacing:          10px;
+    children:         [ prompt, entry ];
 }
 
 prompt {
-  text-color: @accent;
-  font: "JetBrainsMono Nerd Font Bold 12";
+    background-color: @accent;
+    text-color:       @crust;
+    border-radius:    8px;
+    padding:          2px 10px;
+    font:             "JetBrainsMono Nerd Font Bold 12";
 }
 
 entry {
-  width: 240px;
-  placeholder: "Search...";
-  placeholder-color: #6c7086;
+    placeholder:       "Search apps or themes...";
+    placeholder-color: @fg-muted;
+    vertical-align:    0.5;
 }
 
 listview {
-  layout: horizontal;
-  spacing: 10px;
+    lines:            8;
+    columns:          1;
+    fixed-height:     false;
+    scrollbar:        false;
+    spacing:          6px;
 }
 
 element {
-  padding: 2px 10px;
-  border-radius: 6px;
+    padding:          8px 12px;
+    border-radius:    10px;
+    spacing:          10px;
+    orientation:      horizontal;
 }
 
-element selected {
-  background-color: @accent;
-  text-color: #1e1e2e;
+element normal.normal,
+element alternate.normal {
+    background-color: transparent;
+    text-color:       @fg;
+}
+
+element selected.normal {
+    background-color: @accent;
+    text-color:       @crust;
+}
+
+element-icon {
+    size:             22px;
+    vertical-align:   0.5;
+}
+
+element-text {
+    vertical-align:   0.5;
+    text-color:       inherit;
 }
