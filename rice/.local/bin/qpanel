@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+import ctypes, subprocess
+subprocess.Popen(["/home/nyq/.local/bin/qsounds", "panel"])
 import ctypes, os, subprocess, shutil, glob, time
 ctypes.CDLL("libgtk4-layer-shell.so")
 
