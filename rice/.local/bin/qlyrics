@@ -6,7 +6,7 @@ ctypes.CDLL("libgtk4-layer-shell.so")
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
+from gi.repository import Gtk, Gio, Gdk, GLib, Gtk4LayerShell as LayerShell
 
 import subprocess, time, re, requests, threading
 
@@ -106,7 +106,7 @@ def parse_lrc(lrc):
 
 class LyricsOverlay(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="dev.gentoolarpuser.qlyrics")
+        super().__init__(application_id="dev.gentoolarpuser.qlyrics", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.last_track = None
         self.lyrics = []
         self.fetching = False

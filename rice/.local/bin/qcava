@@ -12,7 +12,7 @@ if pids:
 import gi, cairo
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
+from gi.repository import Gtk, Gio, Gdk, GLib, Gtk4LayerShell as LayerShell
 
 BARS = 56
 
@@ -35,7 +35,7 @@ window { background-color: transparent; }
 
 class QCava(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="dev.gentoolarpuser.qcava")
+        super().__init__(application_id="dev.gentoolarpuser.qcava", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.values = [0.0] * BARS
         self.smooth = [0.0] * BARS
         self.proc = None

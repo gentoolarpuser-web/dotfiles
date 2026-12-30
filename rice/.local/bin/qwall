@@ -12,7 +12,7 @@ if pids:
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gtk4LayerShell", "1.0")
-from gi.repository import Gtk, Gdk, GdkPixbuf, GLib, Gtk4LayerShell as LayerShell
+from gi.repository import Gtk, Gio, Gdk, GdkPixbuf, GLib, Gtk4LayerShell as LayerShell
 
 THUMB_DIR = os.path.expanduser("~/.cache/qwall-thumbs")
 os.makedirs(THUMB_DIR, exist_ok=True)
@@ -74,7 +74,7 @@ def apply_wallpaper(path):
 
 class QWall(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="dev.gentoolarpuser.qwall")
+        super().__init__(application_id="dev.gentoolarpuser.qwall", flags=Gio.ApplicationFlags.NON_UNIQUE)
         self.walls = sorted(
             w for w in glob.glob(os.path.expanduser("~/Pictures/Wallpapers/*.*"))
             if os.path.basename(w) != "wall.png"
