@@ -38,3 +38,12 @@ export PF_COL3=4
 export PF_ALIGN=10
 alias matrix="cmatrix -b -C magenta"
 export PATH="$HOME/.local/bin:$PATH"
+
+save() {
+  cp -r ~/.config/{hypr,waybar,rofi,swaync,kitty,cava,btop,fastfetch,pipewire,starship.toml} ~/dotfiles/rice/.config/
+  cp ~/.zshrc ~/dotfiles/rice/
+  cp -r ~/.local/bin ~/dotfiles/rice/.local/
+  git -C ~/dotfiles add .
+  git -C ~/dotfiles commit -m "${1:-chore: update rice}"
+  git -C ~/dotfiles push
+}

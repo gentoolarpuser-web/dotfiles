@@ -17,18 +17,33 @@ if [[ $EUID -eq 0 ]]; then
   exit 1
 fi
 
-step "1/6 Updating Arch keyring & installing Hyprland rice packages..."
+step "1/8 Updating Arch & installing core Hyprland + CLI packages..."
 sudo pacman -Syu --needed --noconfirm \
+  base-devel git github-cli stow \
   hyprland waybar awww rofi-wayland swaync hyprlock hypridle hyprpicker hyprpolkitagent \
   xdg-desktop-portal-hyprland grim slurp wl-clipboard playerctl \
   pipewire pipewire-alsa pipewire-pulse wireplumber sof-firmware alsa-ucm-conf alsa-utils pavucontrol \
+  sddm qt6-svg qt6-virtualkeyboard qt6-multimedia-ffmpeg \
   kitty zsh zsh-autosuggestions zsh-syntax-highlighting starship \
   eza bat zoxide fzf fastfetch pfetch-rs btop cava cmatrix asciiquarium sl figlet lolcat \
   python-requests ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols \
-  nwg-look papirus-icon-theme stow git github-cli
-ok "All packages installed."
+  nwg-look papirus-icon-theme
+ok "Core packages installed."
 
-step "2/6 Backing up any existing configs to ~/.config-backup..."
+step "2/8 Installing paru AUR helper (if missing)..."
+if ! command -v paru >/dev/null 2>&1; then
+  rm -rf /tmp/paru
+  git clone https://archlinux.org /tmp/paru
+  (cd /tmp/paru && makepkg -si --noconfirm)
+  rm -rf /tmp/paru
+fi
+ok "paru ready."
+
+step "3/8 Installing Qt6 SDDM theme from AUR..."
+paru -S --needed --noconfirm sddm-astronaut-theme
+ok "sddm-astronaut-theme installed."
+
+step "4/8 Backing up any existing user configs..."
 BACKUP_DIR="$HOME/.config-backup-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_DIR"
 for item in hypr waybar rofi swaync kitty cava btop fastfetch pipewire starship.toml; do
@@ -39,31 +54,48 @@ done
 if [[ -f "$HOME/.zshrc" && ! -L "$HOME/.zshrc" ]]; then
   mv "$HOME/.zshrc" "$BACKUP_DIR/"
 fi
-ok "Existing configs safely moved to $BACKUP_DIR."
+ok "Existing configs backed up to $BACKUP_DIR."
 
-step "3/6 Symlinking dotfiles via GNU Stow..."
+step "5/8 Symlinking dotfiles via GNU Stow..."
 mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/Pictures/Wallpapers" "$HOME/.cache/awww"
 stow -v -R -d "$DOTFILES_DIR" -t "$HOME" rice
 chmod +x "$HOME/.local/bin/"* 2>/dev/null || true
-ok "Symlinks created cleanly."
+ok "Dotfiles symlinked."
 
-step "4/6 Enabling PipeWire audio & user permissions..."
+step "6/8 Configuring SDDM login screen & wallpaper..."
+sudo mkdir -p /etc/sddm.conf.d
+cat << 'SDDM_EOF' | sudo tee /etc/sddm.conf.d/theme.conf >/dev/null
+[Theme]
+Current=sddm-astronaut-theme
+CursorTheme=Adwaita
+
+[General]
+InputMethod=qtvirtualkeyboard
+Numlock=on
+SDDM_EOF
+
+if [[ -f "$HOME/Pictures/Wallpapers/wall.png" ]]; then
+  sudo cp "$HOME/Pictures/Wallpapers/wall.png" /usr/share/sddm/themes/sddm-astronaut-theme/Backgrounds/wall.png
+  sudo sed -i 's|^Background=.*|Background="Backgrounds/wall.png"|g' /usr/share/sddm/themes/sddm-astronaut-theme/Themes/astronaut.conf
+fi
+sudo systemctl enable sddm.service
+ok "SDDM themed and enabled."
+
+step "7/8 Enabling PipeWire audio & user permissions..."
 systemctl --user enable --now pipewire.service pipewire-pulse.service wireplumber.service 2>/dev/null || true
 sudo usermod -aG input "$USER" 2>/dev/null || true
 ok "PipeWire active and input group configured."
 
-step "5/6 Setting Zsh as default shell & refreshing font cache..."
+step "8/8 Setting Zsh as default shell & refreshing font cache..."
 if [[ "$SHELL" != "/usr/bin/zsh" ]]; then
   sudo chsh -s /usr/bin/zsh "$USER"
 fi
 fc-cache -f >/dev/null 2>&1 || true
 ok "Zsh and Nerd Fonts ready."
 
-step "6/6 Installation Complete!"
-echo -e "${GREEN}=====================================================${RESET}"
-echo -e "  ${MAUVE}Arch + Hyprland Catppuccin Rice Installed!${RESET}"
-echo -e "  • Log out and start ${BLUE}Hyprland${RESET}"
+echo -e "\n${GREEN}=====================================================${RESET}"
+echo -e "  ${MAUVE}Arch + Hyprland + SDDM Catppuccin Rice Installed!${RESET}"
+echo -e "  • Reboot to see your themed ${BLUE}SDDM${RESET} login screen"
 echo -e "  • ${YELLOW}SUPER + Q${RESET}: Terminal   ${YELLOW}SUPER + R${RESET}: Apps"
-echo -e "  • ${YELLOW}SUPER + C${RESET}: Close      ${YELLOW}SUPER + V${RESET}: Float"
-echo -e "  • Run ${BLUE}lyrics${RESET}, ${BLUE}matrix${RESET}, ${BLUE}cava${RESET}, ${BLUE}btop${RESET}, or ${BLUE}flex${RESET}"
+echo -e "  • ${YELLOW}SUPER + D${RESET}: dmenu      ${YELLOW}SUPER + C${RESET}: Close"
 echo -e "${GREEN}=====================================================${RESET}"
