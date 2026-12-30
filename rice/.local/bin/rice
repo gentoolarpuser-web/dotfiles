@@ -1,52 +1,113 @@
 #!/usr/bin/env python3
-import os, sys, re, subprocess, glob, random
+import os, sys, re, json, subprocess, glob, random
+
+STATE_FILE = os.path.expanduser("~/.cache/rice-theme.json")
 
 PALETTES = {
     "mocha": {
-        "name": "Catppuccin Mocha",
+        "name": "Catppuccin Mocha", "icon": "🌌",
         "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
         "text": "#cdd6f4", "subtext": "#a6adc8",
-        "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7",
+        "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7", "red": "#f38ba8", "green": "#a6e3a1",
         "hypr_a1": "cba6f7ee", "hypr_a2": "89b4faee",
     },
+    "macchiato": {
+        "name": "Catppuccin Macchiato", "icon": "🌺",
+        "base": "#24273a", "mantle": "#1e2030", "crust": "#181926", "surface0": "#363a4f",
+        "text": "#cad3f5", "subtext": "#a5adcb",
+        "accent1": "#c6a0f6", "accent2": "#8aadf4", "accent3": "#f5bde6", "red": "#ed8796", "green": "#a6da95",
+        "hypr_a1": "c6a0f6ee", "hypr_a2": "8aadf4ee",
+    },
     "latte": {
-        "name": "Catppuccin Latte",
+        "name": "Catppuccin Latte (Light)", "icon": "☀️",
         "base": "#eff1f5", "mantle": "#e6e9ef", "crust": "#dce0e8", "surface0": "#ccd0da",
         "text": "#4c4f69", "subtext": "#6c6f85",
-        "accent1": "#8839ef", "accent2": "#1e66f5", "accent3": "#ea76cb",
+        "accent1": "#8839ef", "accent2": "#1e66f5", "accent3": "#ea76cb", "red": "#d20f39", "green": "#40a02b",
         "hypr_a1": "8839efee", "hypr_a2": "1e66f5ee",
     },
     "rosepine": {
-        "name": "Rosé Pine",
+        "name": "Rosé Pine", "icon": "🌹",
         "base": "#191724", "mantle": "#1f1d2e", "crust": "#14121f", "surface0": "#26233a",
         "text": "#e0def4", "subtext": "#908caa",
-        "accent1": "#c4a7e7", "accent2": "#ebbcba", "accent3": "#f6c177",
+        "accent1": "#c4a7e7", "accent2": "#ebbcba", "accent3": "#f6c177", "red": "#eb6f92", "green": "#9ccfd8",
         "hypr_a1": "c4a7e7ee", "hypr_a2": "ebbcbaee",
     },
     "tokyo": {
-        "name": "Tokyo Night",
+        "name": "Tokyo Night", "icon": "🌃",
         "base": "#1a1b26", "mantle": "#16161e", "crust": "#101014", "surface0": "#292e42",
         "text": "#c0caf5", "subtext": "#9aa5ce",
-        "accent1": "#bb9af7", "accent2": "#7aa2f7", "accent3": "#7dcfff",
+        "accent1": "#bb9af7", "accent2": "#7aa2f7", "accent3": "#7dcfff", "red": "#f7768e", "green": "#9ece6a",
         "hypr_a1": "bb9af7ee", "hypr_a2": "7aa2f7ee",
     },
+    "dracula": {
+        "name": "Dracula", "icon": "🧛",
+        "base": "#282a36", "mantle": "#21222c", "crust": "#191a21", "surface0": "#44475a",
+        "text": "#f8f8f2", "subtext": "#bfbfbf",
+        "accent1": "#bd93f9", "accent2": "#8be9fd", "accent3": "#ff79c6", "red": "#ff5555", "green": "#50fa7b",
+        "hypr_a1": "bd93f9ee", "hypr_a2": "ff79c6ee",
+    },
+    "nord": {
+        "name": "Nord Frost", "icon": "❄️",
+        "base": "#2e3440", "mantle": "#242933", "crust": "#1d212a", "surface0": "#3b4252",
+        "text": "#eceff4", "subtext": "#d8dee9",
+        "accent1": "#88c0d0", "accent2": "#81a1c1", "accent3": "#b48ead", "red": "#bf616a", "green": "#a3be8c",
+        "hypr_a1": "88c0d0ee", "hypr_a2": "81a1c1ee",
+    },
     "gruvbox": {
-        "name": "Gruvbox Dark",
+        "name": "Gruvbox Dark", "icon": "🍂",
         "base": "#282828", "mantle": "#1d2021", "crust": "#141617", "surface0": "#3c3836",
         "text": "#ebdbb2", "subtext": "#a89984",
-        "accent1": "#d3869b", "accent2": "#83a598", "accent3": "#fabd2f",
+        "accent1": "#d3869b", "accent2": "#83a598", "accent3": "#fabd2f", "red": "#fb4934", "green": "#b8bb26",
         "hypr_a1": "d3869bee", "hypr_a2": "83a598ee",
+    },
+    "everforest": {
+        "name": "Everforest", "icon": "🌲",
+        "base": "#2d353b", "mantle": "#232a2e", "crust": "#1e2326", "surface0": "#3d484d",
+        "text": "#d3c6aa", "subtext": "#9da9a0",
+        "accent1": "#a7c080", "accent2": "#7fbbb3", "accent3": "#d699b6", "red": "#e67e80", "green": "#a7c080",
+        "hypr_a1": "a7c080ee", "hypr_a2": "7fbbb3ee",
+    },
+    "kanagawa": {
+        "name": "Kanagawa Wave", "icon": "🌊",
+        "base": "#1f1f28", "mantle": "#16161d", "crust": "#0d0c0c", "surface0": "#2a2a37",
+        "text": "#dcd7ba", "subtext": "#c8c093",
+        "accent1": "#957fb8", "accent2": "#7e9cd8", "accent3": "#d27e99", "red": "#e46876", "green": "#98bb6c",
+        "hypr_a1": "957fb8ee", "hypr_a2": "7e9cd8ee",
+    },
+    "cyberpunk": {
+        "name": "Cyberpunk Neon", "icon": "⚡",
+        "base": "#0d0f18", "mantle": "#08090f", "crust": "#040508", "surface0": "#1c2033",
+        "text": "#e6f1ff", "subtext": "#8b9bb4",
+        "accent1": "#ff2a6d", "accent2": "#05d9e8", "accent3": "#f9f002", "red": "#ff2a6d", "green": "#00ff9f",
+        "hypr_a1": "ff2a6dee", "hypr_a2": "05d9e8ee",
+    },
+    "amoled": {
+        "name": "AMOLED Pitch Black", "icon": "🖤",
+        "base": "#000000", "mantle": "#09090d", "crust": "#000000", "surface0": "#181822",
+        "text": "#f4f4f8", "subtext": "#9ca0b0",
+        "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7", "red": "#f38ba8", "green": "#a6e3a1",
+        "hypr_a1": "cba6f7ee", "hypr_a2": "89b4faee",
     },
 }
 
 def run_bg(cmd):
     subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+def replace_all_palettes(text, p):
+    # Replace any known palette hex across any config file cleanly
+    for field in ("base", "mantle", "crust", "surface0", "text", "subtext", "accent1", "accent2", "accent3", "red", "green"):
+        for pal in PALETTES.values():
+            if pal[field].lower() != p[field].lower():
+                text = re.sub(re.escape(pal[field]), p[field], text, flags=re.I)
+    return text
+
 def apply_palette(key):
     p = PALETTES[key]
     home = os.path.expanduser("~")
+    with open(STATE_FILE, "w") as f:
+        json.dump({"theme": key, **p}, f)
 
-    # 1. Update Kitty colors & live-reload
+    # 1. Kitty Terminal
     kp = f"{home}/.config/kitty/kitty.conf"
     if os.path.exists(kp):
         ks = open(kp).read()
@@ -55,51 +116,27 @@ def apply_palette(key):
         open(kp, "w").write(ks)
         run_bg("kill -SIGUSR1 $(pidof kitty)")
 
-    # 2. Update Waybar CSS & reload
-    wp = f"{home}/.config/waybar/style.css"
-    if os.path.exists(wp):
-        ws = open(wp).read()
-        for old_hex in ["#1e1e2e", "#eff1f5", "#191724", "#1a1b26", "#282828"]:
-            ws = ws.replace(old_hex, p["base"])
-        for old_hex in ["#181825", "#e6e9ef", "#1f1d2e", "#16161e", "#1d2021"]:
-            ws = ws.replace(old_hex, p["mantle"])
-        for old_hex in ["#313244", "#ccd0da", "#26233a", "#292e42", "#3c3836"]:
-            ws = ws.replace(old_hex, p["surface0"])
-        for old_hex in ["#cdd6f4", "#4c4f69", "#e0def4", "#c0caf5", "#ebdbb2"]:
-            ws = ws.replace(old_hex, p["text"])
-        for old_hex in ["#cba6f7", "#8839ef", "#c4a7e7", "#bb9af7", "#d3869b"]:
-            ws = ws.replace(old_hex, p["accent1"])
-        for old_hex in ["#89b4fa", "#1e66f5", "#ebbcba", "#7aa2f7", "#83a598"]:
-            ws = ws.replace(old_hex, p["accent2"])
-        open(wp, "w").write(ws)
-        run_bg("killall waybar; sleep 0.15; waybar")
+    # 2. Waybar, Rofi, SwayNC, Hyprlock
+    for rel in (".config/waybar/style.css", ".config/rofi/dmenu.rasi", ".config/swaync/style.css", ".config/hypr/hyprlock.conf"):
+        fp = f"{home}/{rel}"
+        if os.path.exists(fp):
+            open(fp, "w").write(replace_all_palettes(open(fp).read(), p))
 
-    # 3. Update Rofi dmenu theme
-    rp = f"{home}/.config/rofi/dmenu.rasi"
-    if os.path.exists(rp):
-        rs = open(rp).read()
-        for old_hex in ["#1e1e2e", "#eff1f5", "#191724", "#1a1b26", "#282828"]:
-            rs = rs.replace(old_hex, p["base"])
-        for old_hex in ["#313244", "#ccd0da", "#26233a", "#292e42", "#3c3836"]:
-            rs = rs.replace(old_hex, p["surface0"])
-        for old_hex in ["#cdd6f4", "#4c4f69", "#e0def4", "#c0caf5", "#ebdbb2"]:
-            rs = rs.replace(old_hex, p["text"])
-        for old_hex in ["#cba6f7", "#8839ef", "#c4a7e7", "#bb9af7", "#d3869b"]:
-            rs = rs.replace(old_hex, p["accent1"])
-        open(rp, "w").write(rs)
+    # 3. Custom GTK4 Q-Suite Apps (QPanel, QWall, QLyrics)
+    for app in ("qpanel", "qwall", "qlyrics"):
+        ap = f"{home}/.local/bin/{app}"
+        if os.path.exists(ap):
+            open(ap, "w").write(replace_all_palettes(open(ap).read(), p))
 
-    # 4. Update Hyprland active border colors live
+    # 4. Reload Waybar, SwayNC & Hyprland Borders
+    run_bg("killall waybar; sleep 0.12; waybar")
+    run_bg("swaync-client -rs")
     run_bg(f"hyprctl keyword general:col.active_border 'rgba({p['hypr_a1']}) rgba({p['hypr_a2']}) 45deg'")
     run_bg(f"{home}/.local/bin/qsounds panel")
-    print(f"Applied theme: {p['name']}")
+    print(f"{p['icon']} Applied {p['name']} across Kitty, Waybar, Rofi, SwayNC, Hyprlock & Q-Suite!")
 
 def show_menu():
-    entries = [
-        "🎨 Theme: Catppuccin Mocha",
-        "☀️ Theme: Catppuccin Latte",
-        "🌹 Theme: Rosé Pine",
-        "🌃 Theme: Tokyo Night",
-        "🍂 Theme: Gruvbox Dark",
+    entries = [f"{v['icon']} Theme: {v['name']}  [{k}]" for k, v in PALETTES.items()] + [
         "🖼️ Open QWall Gallery (100+ Walls)",
         "🎲 Shuffle Random Wallpaper",
         "⚡ Open QPanel Control Center",
@@ -108,24 +145,17 @@ def show_menu():
         "🔊 Toggle UI Sounds",
     ]
     rasi = os.path.expanduser("~/.config/rofi/dmenu.rasi")
-    cmd = ["rofi", "-dmenu", "-p", "rice"]
+    cmd = ["rofi", "-dmenu", "-p", "rice", "-i"]
     if os.path.exists(rasi):
         cmd += ["-theme", rasi]
-    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    choice, _ = p.communicate("\n".join(entries))
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    choice, _ = proc.communicate("\n".join(entries))
     choice = choice.strip()
     if not choice:
         return
-    if "Mocha" in choice:
-        apply_palette("mocha")
-    elif "Latte" in choice:
-        apply_palette("latte")
-    elif "Rosé" in choice:
-        apply_palette("rosepine")
-    elif "Tokyo" in choice:
-        apply_palette("tokyo")
-    elif "Gruvbox" in choice:
-        apply_palette("gruvbox")
+    m = re.search(r"\[([a-z]+)\]", choice)
+    if m and m.group(1) in PALETTES:
+        apply_palette(m.group(1))
     elif "QWall" in choice:
         run_bg(os.path.expanduser("~/.local/bin/qwall"))
     elif "Shuffle" in choice:
@@ -139,7 +169,7 @@ def show_menu():
     elif "QCava" in choice:
         run_bg(os.path.expanduser("~/.local/bin/qcava"))
     elif "UI Sounds" in choice:
-        if subprocess.getoutput("pgrep -f 'python3.*qsounds'"):
+        if os.path.exists("/tmp/qsounds.pid") or subprocess.getoutput("pgrep -x python3"):
             run_bg("pkill -f 'python3.*qsounds'")
         else:
             run_bg(os.path.expanduser("~/.local/bin/qsounds"))
@@ -150,6 +180,9 @@ if __name__ == "__main__":
         show_menu()
     elif arg in PALETTES:
         apply_palette(arg)
+    elif arg in ("list", "ls", "themes"):
+        for k, v in PALETTES.items():
+            print(f"  {v['icon']} {k:<12} -> {v['name']} ({v['base']} / {v['accent1']})")
     elif arg in ("wall", "walls"):
         run_bg(os.path.expanduser("~/.local/bin/qwall"))
     elif arg in ("rand", "random"):
@@ -159,4 +192,4 @@ if __name__ == "__main__":
     elif arg == "panel":
         run_bg(os.path.expanduser("~/.local/bin/qpanel"))
     else:
-        print("Usage: rice [-menu | mocha | latte | rosepine | tokyo | gruvbox | wall | rand | panel]")
+        print("Usage: rice [-menu | list | mocha | macchiato | latte | rosepine | tokyo | dracula | nord | gruvbox | everforest | kanagawa | cyberpunk | amoled | wall | rand | panel]")

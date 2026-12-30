@@ -112,11 +112,20 @@ class QCava(Gtk.Application):
         seg_gap = 2.5
         step = seg_h + seg_gap
 
-        # Vertical Catppuccin gradient: Blue at bottom -> Mauve -> Pink peak at top
+        def hex_rgb(h):
+            h = h.lstrip("#")
+            return tuple(int(h[i:i+2], 16) / 255.0 for i in (0, 2, 4))
+        c1, c2, c3 = (0.54, 0.71, 0.98), (0.80, 0.65, 0.97), (0.96, 0.76, 0.91)
+        try:
+            import json
+            st = json.load(open(os.path.expanduser("~/.cache/rice-theme.json")))
+            c1, c2, c3 = hex_rgb(st["accent2"]), hex_rgb(st["accent1"]), hex_rgb(st["accent3"])
+        except Exception:
+            pass
         vgrad = cairo.LinearGradient(0, height, 0, 0)
-        vgrad.add_color_stop_rgba(0.0, 0.54, 0.71, 0.98, 0.88) # Blue (#89b4fa)
-        vgrad.add_color_stop_rgba(0.55, 0.80, 0.65, 0.97, 0.92)# Mauve (#cba6f7)
-        vgrad.add_color_stop_rgba(1.0, 0.96, 0.76, 0.91, 0.96) # Pink (#f5c2e7)
+        vgrad.add_color_stop_rgba(0.0, *c1, 0.88)
+        vgrad.add_color_stop_rgba(0.55, *c2, 0.92)
+        vgrad.add_color_stop_rgba(1.0, *c3, 0.96)
         cr.set_source(vgrad)
 
         for i, val in enumerate(self.smooth):
