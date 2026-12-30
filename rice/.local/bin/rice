@@ -292,7 +292,7 @@ def apply_palette(key):
     write_starship(p)
 
     # 3. Waybar, Rofi, SwayNC, Hyprlock
-    for rel in (".config/waybar/style.css", ".config/rofi/dmenu.rasi", ".config/rofi/config.rasi", ".config/swaync/style.css", ".config/hypr/hyprlock.conf"):
+    for rel in (".config/waybar/style.css", ".config/rofi/dmenu.rasi", ".config/rofi/config.rasi", ".config/swaync/style.css", ".config/hypr/hyprlock.conf", ".config/fastfetch/config.jsonc"):
         fp = f"{home}/{rel}"
         if os.path.exists(fp):
             data = replace_all_palettes(open(fp).read(), p)
