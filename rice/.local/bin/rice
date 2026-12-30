@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+import os, sys, re, subprocess, glob, random
+
+PALETTES = {
+    "mocha": {
+        "name": "Catppuccin Mocha",
+        "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
+        "text": "#cdd6f4", "subtext": "#a6adc8",
+        "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7",
+        "hypr_a1": "cba6f7ee", "hypr_a2": "89b4faee",
+    },
+    "latte": {
+        "name": "Catppuccin Latte",
+        "base": "#eff1f5", "mantle": "#e6e9ef", "crust": "#dce0e8", "surface0": "#ccd0da",
+        "text": "#4c4f69", "subtext": "#6c6f85",
+        "accent1": "#8839ef", "accent2": "#1e66f5", "accent3": "#ea76cb",
+        "hypr_a1": "8839efee", "hypr_a2": "1e66f5ee",
+    },
+    "rosepine": {
+        "name": "Rosé Pine",
+        "base": "#191724", "mantle": "#1f1d2e", "crust": "#14121f", "surface0": "#26233a",
+        "text": "#e0def4", "subtext": "#908caa",
+        "accent1": "#c4a7e7", "accent2": "#ebbcba", "accent3": "#f6c177",
+        "hypr_a1": "c4a7e7ee", "hypr_a2": "ebbcbaee",
+    },
+    "tokyo": {
+        "name": "Tokyo Night",
+        "base": "#1a1b26", "mantle": "#16161e", "crust": "#101014", "surface0": "#292e42",
+        "text": "#c0caf5", "subtext": "#9aa5ce",
+        "accent1": "#bb9af7", "accent2": "#7aa2f7", "accent3": "#7dcfff",
+        "hypr_a1": "bb9af7ee", "hypr_a2": "7aa2f7ee",
+    },
+    "gruvbox": {
+        "name": "Gruvbox Dark",
+        "base": "#282828", "mantle": "#1d2021", "crust": "#141617", "surface0": "#3c3836",
+        "text": "#ebdbb2", "subtext": "#a89984",
+        "accent1": "#d3869b", "accent2": "#83a598", "accent3": "#fabd2f",
+        "hypr_a1": "d3869bee", "hypr_a2": "83a598ee",
+    },
+}
+
+def run_bg(cmd):
+    subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def apply_palette(key):
+    p = PALETTES[key]
+    home = os.path.expanduser("~")
+
+    # 1. Update Kitty colors & live-reload
+    kp = f"{home}/.config/kitty/kitty.conf"
+    if os.path.exists(kp):
+        ks = open(kp).read()
+        for k, v in [("foreground", p["text"]), ("background", p["base"]), ("cursor", p["accent3"]), ("selection_background", p["accent1"]), ("selection_foreground", p["crust"])]:
+            ks = re.sub(rf"(?m)^{k}\s+.*", f"{k:<22} {v}", ks)
+        open(kp, "w").write(ks)
+        run_bg("kill -SIGUSR1 $(pidof kitty)")
+
+    # 2. Update Waybar CSS & reload
+    wp = f"{home}/.config/waybar/style.css"
+    if os.path.exists(wp):
+        ws = open(wp).read()
+        for old_hex in ["#1e1e2e", "#eff1f5", "#191724", "#1a1b26", "#282828"]:
+            ws = ws.replace(old_hex, p["base"])
+        for old_hex in ["#181825", "#e6e9ef", "#1f1d2e", "#16161e", "#1d2021"]:
+            ws = ws.replace(old_hex, p["mantle"])
+        for old_hex in ["#313244", "#ccd0da", "#26233a", "#292e42", "#3c3836"]:
+            ws = ws.replace(old_hex, p["surface0"])
+        for old_hex in ["#cdd6f4", "#4c4f69", "#e0def4", "#c0caf5", "#ebdbb2"]:
+            ws = ws.replace(old_hex, p["text"])
+        for old_hex in ["#cba6f7", "#8839ef", "#c4a7e7", "#bb9af7", "#d3869b"]:
+            ws = ws.replace(old_hex, p["accent1"])
+        for old_hex in ["#89b4fa", "#1e66f5", "#ebbcba", "#7aa2f7", "#83a598"]:
+            ws = ws.replace(old_hex, p["accent2"])
+        open(wp, "w").write(ws)
+        run_bg("killall waybar; sleep 0.15; waybar")
+
+    # 3. Update Rofi dmenu theme
+    rp = f"{home}/.config/rofi/dmenu.rasi"
+    if os.path.exists(rp):
+        rs = open(rp).read()
+        for old_hex in ["#1e1e2e", "#eff1f5", "#191724", "#1a1b26", "#282828"]:
+            rs = rs.replace(old_hex, p["base"])
+        for old_hex in ["#313244", "#ccd0da", "#26233a", "#292e42", "#3c3836"]:
+            rs = rs.replace(old_hex, p["surface0"])
+        for old_hex in ["#cdd6f4", "#4c4f69", "#e0def4", "#c0caf5", "#ebdbb2"]:
+            rs = rs.replace(old_hex, p["text"])
+        for old_hex in ["#cba6f7", "#8839ef", "#c4a7e7", "#bb9af7", "#d3869b"]:
+            rs = rs.replace(old_hex, p["accent1"])
+        open(rp, "w").write(rs)
+
+    # 4. Update Hyprland active border colors live
+    run_bg(f"hyprctl keyword general:col.active_border 'rgba({p['hypr_a1']}) rgba({p['hypr_a2']}) 45deg'")
+    run_bg(f"{home}/.local/bin/qsounds panel")
+    print(f"Applied theme: {p['name']}")
+
+def show_menu():
+    entries = [
+        "🎨 Theme: Catppuccin Mocha",
+        "☀️ Theme: Catppuccin Latte",
+        "🌹 Theme: Rosé Pine",
+        "🌃 Theme: Tokyo Night",
+        "🍂 Theme: Gruvbox Dark",
+        "🖼️ Open QWall Gallery (100+ Walls)",
+        "🎲 Shuffle Random Wallpaper",
+        "⚡ Open QPanel Control Center",
+        "🎵 Toggle QLyrics Overlay",
+        "📊 Toggle QCava Visualizer",
+        "🔊 Toggle UI Sounds",
+    ]
+    rasi = os.path.expanduser("~/.config/rofi/dmenu.rasi")
+    cmd = ["rofi", "-dmenu", "-p", "rice"]
+    if os.path.exists(rasi):
+        cmd += ["-theme", rasi]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    choice, _ = p.communicate("\n".join(entries))
+    choice = choice.strip()
+    if not choice:
+        return
+    if "Mocha" in choice:
+        apply_palette("mocha")
+    elif "Latte" in choice:
+        apply_palette("latte")
+    elif "Rosé" in choice:
+        apply_palette("rosepine")
+    elif "Tokyo" in choice:
+        apply_palette("tokyo")
+    elif "Gruvbox" in choice:
+        apply_palette("gruvbox")
+    elif "QWall" in choice:
+        run_bg(os.path.expanduser("~/.local/bin/qwall"))
+    elif "Shuffle" in choice:
+        walls = glob.glob(os.path.expanduser("~/Pictures/Wallpapers/*.*"))
+        if walls:
+            run_bg(f"awww img '{random.choice(walls)}' --transition-type grow --transition-duration 0.7")
+    elif "QPanel" in choice:
+        run_bg(os.path.expanduser("~/.local/bin/qpanel"))
+    elif "QLyrics" in choice:
+        run_bg(os.path.expanduser("~/.local/bin/qlyrics"))
+    elif "QCava" in choice:
+        run_bg(os.path.expanduser("~/.local/bin/qcava"))
+    elif "UI Sounds" in choice:
+        if subprocess.getoutput("pgrep -f 'python3.*qsounds'"):
+            run_bg("pkill -f 'python3.*qsounds'")
+        else:
+            run_bg(os.path.expanduser("~/.local/bin/qsounds"))
+
+if __name__ == "__main__":
+    arg = sys.argv[1].lstrip("-").lower() if len(sys.argv) > 1 else "menu"
+    if arg in ("menu", "m"):
+        show_menu()
+    elif arg in PALETTES:
+        apply_palette(arg)
+    elif arg in ("wall", "walls"):
+        run_bg(os.path.expanduser("~/.local/bin/qwall"))
+    elif arg in ("rand", "random"):
+        walls = glob.glob(os.path.expanduser("~/Pictures/Wallpapers/*.*"))
+        if walls:
+            run_bg(f"awww img '{random.choice(walls)}' --transition-type grow --transition-duration 0.7")
+    elif arg == "panel":
+        run_bg(os.path.expanduser("~/.local/bin/qpanel"))
+    else:
+        print("Usage: rice [-menu | mocha | latte | rosepine | tokyo | gruvbox | wall | rand | panel]")
