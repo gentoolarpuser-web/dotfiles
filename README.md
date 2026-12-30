@@ -1,4 +1,4 @@
-# gentoolarpuser-web's Arch + Hyprland Dotfiles
+# gentoolarpuser-web's Arch + Hyprland Dotfiles (2027 Edition)
 
 Catppuccin Mocha Hyprland rice (Lua config, floating Waybar islands, awww wallpaper, PipeWire audio, Kitty + Zsh + Starship, fastfetch/pfetch, and block-letter terminal lyrics).
 
