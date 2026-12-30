@@ -112,12 +112,12 @@ hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAUL
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { repeat_key = true })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
-hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show run -theme ~/.config/rofi/dmenu.rasi"))
 
--- QPanel & QLyrics Wayland overlays
-local home = os.getenv("HOME")
-hl.bind("SUPER + A", hl.dsp.exec_cmd(home .. "/.local/bin/qpanel"))
-hl.bind("SUPER + M", hl.dsp.exec_cmd(home .. "/.local/bin/qlyrics"))
-hl.bind("SUPER + B", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qcava"))
 hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qsounds")
-hl.bind("SUPER + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qwall"))
+
+-- Custom Q-Suite & Launcher Keybinds
+hl.bind("SUPER + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
+hl.bind("SUPER + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
+hl.bind("SUPER + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
+hl.bind("SUPER + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
+hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show drun -theme /home/nyq/.config/rofi/dmenu.rasi"))
