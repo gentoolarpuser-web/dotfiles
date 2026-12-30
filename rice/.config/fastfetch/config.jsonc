@@ -1,32 +1,99 @@
 {
   "$schema": "https://github.com",
   "logo": {
-    "type": "auto",
-    "color": { "1": "#cba6f7", "2": "#89b4fa" },
-    "padding": { "top": 1, "left": 2, "right": 4 }
+    "type": "small",
+    "color": {
+      "1": "#cba6f7",
+      "2": "#89b4fa"
+    },
+    "padding": {
+      "top": 1,
+      "left": 2,
+      "right": 4
+    }
   },
   "display": {
-    "separator": " │ ",
-    "color": { "keys": "#cba6f7", "title": "#f5c2e7" },
-    "bar": { "width": 14, "char": { "elapsed": "█", "total": "░" } },
-    "percent": { "type": 3 }
+    "separator": "  │  ",
+    "color": {
+      "keys": "#cba6f7",
+      "title": "#f5c2e7"
+    },
+    "bar": {
+      "width": 12,
+      "char": {
+        "elapsed": "█",
+        "total": "░"
+      }
+    },
+    "percent": {
+      "type": 1
+    }
   },
   "modules": [
-    { "type": "title", "format": "{user-name-colored}@{host-name-colored}" },
-    { "type": "custom", "format": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" },
-    { "type": "os", "key": " OS     " },
-    { "type": "kernel", "key": " Kernel " },
-    { "type": "wm", "key": " WM     " },
-    { "type": "terminal", "key": " Term   " },
-    { "type": "packages", "key": "   Pkgs   " },
-    { "type": "uptime", "key": "   Uptime " },
-    { "type": "custom", "format": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" },
-    { "type": "cpu", "key": " CPU    " },
-    { "type": "gpu", "key": "   GPU    " },
-    { "type": "memory", "key": " RAM    " },
-    { "type": "disk", "key": "   Disk   " },
-    { "type": "battery", "key": " Bat    " },
-    { "type": "custom", "format": "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━" },
-    { "type": "colors", "symbol": "block" }
+    {
+      "type": "title",
+      "format": "{user-name-colored}@{host-name-colored}"
+    },
+    {
+      "type": "custom",
+      "format": "╭────────────────────────────────────╮"
+    },
+    {
+      "type": "os",
+      "key": "│  OS     "
+    },
+    {
+      "type": "kernel",
+      "key": "│  Kernel "
+    },
+    {
+      "type": "wm",
+      "key": "│  WM     "
+    },
+    {
+      "type": "terminal",
+      "key": "│  Term   "
+    },
+    {
+      "type": "packages",
+      "key": "│  Pkgs   "
+    },
+    {
+      "type": "uptime",
+      "key": "│  Uptime "
+    },
+    {
+      "type": "custom",
+      "format": "├────────────────────────────────────┤"
+    },
+    {
+      "type": "cpu",
+      "key": "│  CPU    "
+    },
+    {
+      "type": "gpu",
+      "key": "│  GPU    "
+    },
+    {
+      "type": "memory",
+      "key": "│  RAM    "
+    },
+    {
+      "type": "disk",
+      "key": "│  Disk   "
+    },
+    {
+      "type": "battery",
+      "key": "│  Bat    "
+    },
+    {
+      "type": "custom",
+      "format": "╰────────────────────────────────────╯"
+    },
+    {
+      "type": "colors",
+      "paddingLeft": 2,
+      "symbol": "circle"
+    }
   ]
 }
