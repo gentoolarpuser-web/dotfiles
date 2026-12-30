@@ -107,28 +107,11 @@ hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
 hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
 
--- PipeWire hardware volume & mute keys
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"), { repeat_key = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { repeat_key = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
-
-hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qsounds")
-
-
--- Performance tuning for AMD Vega iGPU
-
--- Custom Q-Suite & Launcher Keybinds
-hl.bind(mod .. " + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
-hl.bind(mod .. " + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
-hl.bind(mod .. " + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
-hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
-hl.bind(mod .. " + T", hl.dsp.exec_cmd("/home/nyq/.local/bin/rice -menu"))
 
 -- Custom Q-Suite, Rice & Launcher Keybinds
 hl.bind(mod .. " + A", hl.dsp.exec_cmd("/home/nyq/.local/bin/qpanel"))
+hl.bind(mod .. " + R", hl.dsp.exec_cmd("/home/nyq/.local/bin/qwall"))
 hl.bind(mod .. " + T", hl.dsp.exec_cmd("/home/nyq/.local/bin/rice -menu"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd("/home/nyq/.local/bin/qcava"))
 hl.bind(mod .. " + M", hl.dsp.exec_cmd("/home/nyq/.local/bin/qlyrics"))
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("rofi -show drun -theme /home/nyq/.config/rofi/dmenu.rasi"))
-hl.dsp.exec_cmd("/home/nyq/.local/bin/qsounds")
