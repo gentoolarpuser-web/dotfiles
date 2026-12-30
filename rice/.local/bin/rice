@@ -312,7 +312,7 @@ def apply_palette(key):
         hls = open(hl_p).read()
         hls = re.sub(
             r'active_border\s*=\s*\{\s*colors\s*=\s*\{\s*"rgba\([^"]+\)",\s*"rgba\([^"]+\)"\s*\}',
-            f'active_border = {{ colors = {{ "rgba({p[\'hypr_a1\']})", "rgba({p[\'hypr_a2\']})" }}',
+            'active_border = { colors = { "rgba(' + p["hypr_a1"] + ')", "rgba(' + p["hypr_a2"] + ')" }',
             hls
         )
         if os.path.islink(hl_p):
