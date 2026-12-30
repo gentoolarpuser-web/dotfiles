@@ -118,3 +118,4 @@ hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show run -theme ~/.config/rofi/dmenu
 local home = os.getenv("HOME")
 hl.bind("SUPER + A", hl.dsp.exec_cmd(home .. "/.local/bin/qpanel"))
 hl.bind("SUPER + M", hl.dsp.exec_cmd(home .. "/.local/bin/qlyrics"))
+hl.bind("SUPER + B", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qcava"))

@@ -406,7 +406,7 @@ class QPanel(Gtk.Application):
             ("Game Mode",       "__GAME__", None, False),
             ("Do Not Disturb",  "swaync-client -d -sw", None, False),
             ("Region Capture",  "grim -g \"$(slurp)\" - | wl-copy && notify-send 'Screenshot copied'", None, True),
-            ("Cava Visualizer", "kitty -e cava", None, True),
+            ("QCava Overlay", os.path.expanduser("~/.local/bin/qcava"), "qcava", False),
             ("Btop Monitor",    "kitty -e btop", None, True),
         ]
         for idx, (label, cmd, check_proc, close_on_click) in enumerate(tiles):

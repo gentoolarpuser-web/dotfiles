@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+import ctypes, os, subprocess, tempfile, threading
+ctypes.CDLL("libgtk4-layer-shell.so")
+
+# Toggle off if already running
+pids = [p for p in subprocess.getoutput("pgrep -f 'python3.*qcava'").split() if int(p) != os.getpid()]
+if pids:
+    for p in pids:
+        os.kill(int(p), 15)
+    raise SystemExit(0)
+
+import gi, cairo
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gtk4LayerShell", "1.0")
+from gi.repository import Gtk, Gdk, GLib, Gtk4LayerShell as LayerShell
+
+BARS = 48
+
+CAVA_CFG = f"""
+[general]
+bars = {BARS}
+framerate = 60
+autosens = 1
+
+[output]
+method = raw
+raw_target = /dev/stdout
+data_format = ascii
+ascii_max_range = 100
+"""
+
+CSS = b"""
+window { background-color: transparent; }
+"""
+
+class QCava(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="dev.gentoolarpuser.qcava")
+        self.values = [0.0] * BARS
+        self.smooth = [0.0] * BARS
+        self.proc = None
+
+    def do_activate(self):
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+        self.win = Gtk.ApplicationWindow(application=self)
+        LayerShell.init_for_window(self.win)
+        LayerShell.set_layer(self.win, LayerShell.Layer.OVERLAY)
+        LayerShell.set_anchor(self.win, LayerShell.Edge.BOTTOM, True)
+        LayerShell.set_anchor(self.win, LayerShell.Edge.LEFT, True)
+        LayerShell.set_anchor(self.win, LayerShell.Edge.RIGHT, True)
+        LayerShell.set_margin(self.win, LayerShell.Edge.BOTTOM, 6)
+        LayerShell.set_margin(self.win, LayerShell.Edge.LEFT, 120)
+        LayerShell.set_margin(self.win, LayerShell.Edge.RIGHT, 120)
+        LayerShell.set_keyboard_mode(self.win, LayerShell.KeyboardMode.NONE)
+
+        self.area = Gtk.DrawingArea()
+        self.area.set_content_height(130)
+        self.area.set_draw_func(self.on_draw)
+        self.win.set_child(self.area)
+        self.win.present()
+
+        # 100% click-through so mouse clicks pass right through the visualizer
+        surface = self.win.get_surface()
+        if surface:
+            surface.set_input_region(cairo.Region())
+
+        threading.Thread(target=self.read_cava, daemon=True).start()
+        GLib.timeout_add(16, self.tick)
+
+    def read_cava(self):
+        with tempfile.NamedTemporaryFile("w", delete=False, suffix=".conf") as tf:
+            tf.write(CAVA_CFG)
+            cfg_path = tf.name
+        try:
+            self.proc = subprocess.Popen(
+                ["cava", "-p", cfg_path],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                bufsize=1,
+            )
+            for line in self.proc.stdout:
+                parts = [p for p in line.strip().rstrip(";").split(";") if p]
+                if len(parts) == BARS:
+                    self.values = [min(100.0, max(0.0, float(x))) / 100.0 for x in parts]
+        except Exception:
+            pass
+        finally:
+            if os.path.exists(cfg_path):
+                os.remove(cfg_path)
+
+    def tick(self):
+        for i in range(BARS):
+            target = self.values[i]
+            # Fast attack, smooth decay
+            if target > self.smooth[i]:
+                self.smooth[i] += (target - self.smooth[i]) * 0.55
+            else:
+                self.smooth[i] += (target - self.smooth[i]) * 0.25
+        self.area.queue_draw()
+        return True
+
+    def on_draw(self, area, cr, width, height):
+        slot_w = width / BARS
+        bar_w = max(4.0, slot_w * 0.62)
+        radius = bar_w / 2.0
+
+        # Smooth Catppuccin Pink -> Mauve -> Blue -> Sky horizontal gradient
+        grad = cairo.LinearGradient(0, 0, width, 0)
+        grad.add_color_stop_rgba(0.0, 0.96, 0.76, 0.91, 0.85)  # Pink (#f5c2e7)
+        grad.add_color_stop_rgba(0.35, 0.80, 0.65, 0.97, 0.88) # Mauve (#cba6f7)
+        grad.add_color_stop_rgba(0.70, 0.54, 0.71, 0.98, 0.88) # Blue (#89b4fa)
+        grad.add_color_stop_rgba(1.0, 0.54, 0.86, 0.92, 0.85)  # Sky (#89dceb)
+
+        for i, val in enumerate(self.smooth):
+            bar_h = max(4.0, val * (height - 8.0))
+            x = i * slot_w + (slot_w - bar_w) / 2.0
+            y = height - bar_h
+
+            # Rounded pill bar
+            r = min(radius, bar_h / 2.0)
+            cr.new_sub_path()
+            cr.arc(x + bar_w - r, y + r, r, -1.5708, 0)
+            cr.arc(x + bar_w - r, y + bar_h - r, r, 0, 1.5708)
+            cr.arc(x + r, y + bar_h - r, r, 1.5708, 3.1416)
+            cr.arc(x + r, y + r, r, 3.1416, 4.7124)
+            cr.close_path()
+
+            cr.set_source(grad)
+            cr.fill()
+
+    def do_shutdown(self):
+        if self.proc:
+            self.proc.terminate()
+        Gtk.Application.do_shutdown(self)
+
+if __name__ == "__main__":
+    QCava().run(None)
