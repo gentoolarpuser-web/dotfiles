@@ -4,14 +4,28 @@ import curses, time, math, random, json, os
 SAVE_LEGIT = os.path.expanduser("~/.cache/qtd-save.json")
 SAVE_MODDED = os.path.expanduser("~/.cache/qtd-modded.json")
 SHOP_MAX_LVL = 50
+MAX_LOADOUT = 5
+
+TOWER_TYPES = {
+    1: {"name": "Laser",   "char": "L", "rarity": "Common",    "cost": 50,  "range": 4.4, "dmg": 15, "cd": 0.42, "max_lvl": 15, "color": 1, "desc": "Rapid beam (Cap Lv.15)"},
+    2: {"name": "Frost",   "char": "F", "rarity": "Common",    "cost": 75,  "range": 4.0, "dmg": 8,  "cd": 0.62, "max_lvl": 12, "color": 4, "desc": "50% Slow (Cap Lv.12)"},
+    3: {"name": "Cannon",  "char": "C", "rarity": "Common",    "cost": 110, "range": 4.8, "dmg": 36, "cd": 1.10, "max_lvl": 10, "color": 3, "desc": "AoE Splash (Cap Lv.10)"},
+    4: {"name": "Sniper",  "char": "S", "rarity": "Rare",      "cost": 135, "range": 8.5, "dmg": 58, "cd": 1.35, "max_lvl": 9,  "color": 2, "desc": "Long-range crits (Cap Lv.9)"},
+    5: {"name": "Tesla",   "char": "T", "rarity": "Rare",      "cost": 180, "range": 5.2, "dmg": 28, "cd": 0.72, "max_lvl": 8,  "color": 5, "desc": "3-Target Arc (Cap Lv.8)"},
+    6: {"name": "Venom",   "char": "V", "rarity": "Epic",      "cost": 165, "range": 4.6, "dmg": 22, "cd": 0.65, "max_lvl": 8,  "color": 2, "desc": "Acid armor melt (Cap Lv.8)"},
+    7: {"name": "Inferno", "char": "I", "rarity": "Epic",      "cost": 220, "range": 4.5, "dmg": 44, "cd": 0.50, "max_lvl": 7,  "color": 6, "desc": "Heavy thermal beam (Cap Lv.7)"},
+    8: {"name": "Orbital", "char": "O", "rarity": "Legendary", "cost": 320, "range": 9.5, "dmg": 95, "cd": 1.55, "max_lvl": 6,  "color": 3, "desc": "Orbital AoE strike (Cap Lv.6)"},
+}
 
 DEFAULT_LEGIT = {
-    "coins": 250,
+    "coins": 300,
     "wins": 0,
     "perm_dmg": 0,
     "perm_cash": 0,
     "perm_lives": 0,
     "perm_greed": 0,
+    "unlocked": [1, 2, 3],
+    "loadout": [1, 2, 3],
 }
 
 DEFAULT_MODDED = {
@@ -21,6 +35,8 @@ DEFAULT_MODDED = {
     "perm_cash": 50,
     "perm_lives": 50,
     "perm_greed": 50,
+    "unlocked": [1, 2, 3, 4, 5, 6, 7, 8],
+    "loadout": [1, 4, 5, 7, 8],
 }
 
 MODES = [
@@ -36,13 +52,15 @@ def load_save(is_modded):
         try:
             d = json.load(open(path, encoding="utf-8"))
             for k, v in base.items():
-                d.setdefault(k, v)
+                d.setdefault(k, list(v) if isinstance(v, list) else v)
             for k in ("perm_dmg", "perm_cash", "perm_lives", "perm_greed"):
                 d[k] = min(SHOP_MAX_LVL, int(d[k]))
+            d["unlocked"] = sorted(list({int(x) for x in d["unlocked"] if int(x) in TOWER_TYPES})) or [1, 2, 3]
+            d["loadout"] = [int(x) for x in d["loadout"] if int(x) in d["unlocked"]][:MAX_LOADOUT] or d["unlocked"][:MAX_LOADOUT]
             return d
         except Exception:
             pass
-    return dict(base)
+    return {k: (list(v) if isinstance(v, list) else v) for k, v in base.items()}
 
 def write_save(data, is_modded):
     path = SAVE_MODDED if is_modded else SAVE_LEGIT
@@ -91,14 +109,6 @@ def build_path(waypoints):
     pts.append(waypoints[-1])
     return pts
 
-# Tier-based tower level caps: stronger base towers have tighter max levels
-TOWER_TYPES = {
-    1: {"name": "Laser",  "char": "L", "cost": 50,  "range": 4.4, "dmg": 15, "cd": 0.42, "max_lvl": 15, "color": 1, "desc": "Rapid beam (Cap Lv.15)"},
-    2: {"name": "Frost",  "char": "F", "cost": 75,  "range": 4.0, "dmg": 8,  "cd": 0.62, "max_lvl": 12, "color": 4, "desc": "50% Slow (Cap Lv.12)"},
-    3: {"name": "Cannon", "char": "C", "cost": 110, "range": 4.8, "dmg": 36, "cd": 1.10, "max_lvl": 10, "color": 3, "desc": "AoE Splash (Cap Lv.10)"},
-    4: {"name": "Tesla",  "char": "T", "cost": 180, "range": 5.2, "dmg": 28, "cd": 0.72, "max_lvl": 8,  "color": 5, "desc": "3-Target Arc (Cap Lv.8)"},
-}
-
 class Tower:
     def __init__(self, x, y, kind, dmg_bonus=0, freeplay=False):
         self.x = x
@@ -131,7 +141,7 @@ class Tower:
         self.invested += cost
         self.level += 1
         self.dmg = int(self.dmg * 1.42)
-        self.range = min(11.0, self.range + 0.35)
+        self.range = min(12.0, self.range + 0.35)
         self.cd = max(0.14, self.cd * 0.89)
         return True
 
@@ -163,6 +173,8 @@ class Enemy:
             self.reward = 10 + wave
         self.hp = self.max_hp
         self.slow_timer = 0.0
+        self.poison_timer = 0.0
+        self.poison_dps = 0
         self.alive = True
 
     def coords(self, path):
@@ -199,6 +211,83 @@ def hp_bar(hp, max_hp, width=10):
     filled = int(round(ratio * width))
     return "█" * filled + "░" * (width - filled)
 
+def run_loadout(stdscr, save, is_modded):
+    stdscr.nodelay(False)
+    cursor = 0
+    all_ids = sorted(TOWER_TYPES.keys())
+    msg = f"Equip up to {MAX_LOADOUT} unlocked towers into your match deck! Unlock more via Casino Crates."
+
+    while True:
+        stdscr.erase()
+        h, w = stdscr.getmaxyx()
+
+        banner = f" Q-TD // 5-SLOT TOWER LOADOUT DECK ({len(save['loadout'])}/{MAX_LOADOUT} Equipped) "
+        stdscr.attron(curses.color_pair(7) | curses.A_BOLD)
+        stdscr.addstr(0, 0, banner.ljust(w)[:w])
+        stdscr.attroff(curses.color_pair(7) | curses.A_BOLD)
+
+        # Show currently equipped 5-slot deck
+        deck_names = [f"[{i+1}:{TOWER_TYPES[tid]['name']}]" for i, tid in enumerate(save["loadout"])]
+        while len(deck_names) < MAX_LOADOUT:
+            deck_names.append(f"[{len(deck_names)+1}:EMPTY]")
+        stdscr.addstr(2, 3, "ACTIVE DECK: " + "  ".join(deck_names), curses.color_pair(2) | curses.A_BOLD)
+
+        stdscr.addstr(4, 3, "AVAILABLE TOWERS (Unlock locked towers in Casino Crates):", curses.color_pair(1) | curses.A_BOLD)
+        for idx, tid in enumerate(all_ids):
+            info = TOWER_TYPES[tid]
+            unlocked = tid in save["unlocked"]
+            equipped = tid in save["loadout"]
+            y = 6 + idx
+            if not unlocked:
+                status = "[LOCKED — Open Crate]"
+                col = curses.A_DIM
+            elif equipped:
+                slot_num = save["loadout"].index(tid) + 1
+                status = f"[EQUIPPED Slot #{slot_num}]"
+                col = curses.color_pair(2) | curses.A_BOLD
+            else:
+                status = "[Unlocked — Ready]"
+                col = curses.color_pair(info["color"])
+
+            line = f"{'> ' if idx == cursor else '  '}{info['name']:<8} ({info['rarity']:<9}) | Cost:${info['cost']:<3} R:{info['range']} Dmg:{info['dmg']:<3} Cap:Lv.{info['max_lvl']:<2} | {status}"
+            if idx == cursor:
+                stdscr.attron(curses.color_pair(7) | curses.A_BOLD)
+                stdscr.addstr(y, 3, line[:w-5])
+                stdscr.attroff(curses.color_pair(7) | curses.A_BOLD)
+            else:
+                stdscr.addstr(y, 3, line[:w-5], col)
+
+        stdscr.addstr(16, 3, msg[:w-6], curses.color_pair(4) | curses.A_BOLD)
+        stdscr.addstr(18, 3, "[Up/Down] Select Tower  [ENTER / SPACE] Equip or Unequip  [ESC / Q] Back to Menu", curses.A_DIM)
+
+        stdscr.refresh()
+        ch = stdscr.getch()
+        if ch in (27, ord("q"), ord("Q")):
+            return
+        elif ch in (curses.KEY_UP, ord("w"), ord("W")):
+            cursor = (cursor - 1) % len(all_ids)
+        elif ch in (curses.KEY_DOWN, ord("s"), ord("S")):
+            cursor = (cursor + 1) % len(all_ids)
+        elif ch in (10, 13, ord(" ")):
+            tid = all_ids[cursor]
+            info = TOWER_TYPES[tid]
+            if tid not in save["unlocked"]:
+                msg = f"{info['name']} ({info['rarity']}) is LOCKED! Win Tower Crates in the Casino."
+            elif tid in save["loadout"]:
+                if len(save["loadout"]) <= 1:
+                    msg = "You must keep at least 1 tower equipped in your deck!"
+                else:
+                    save["loadout"].remove(tid)
+                    write_save(save, is_modded)
+                    msg = f"Unequipped {info['name']} from deck."
+            else:
+                if len(save["loadout"]) >= MAX_LOADOUT:
+                    msg = f"Deck full ({MAX_LOADOUT}/{MAX_LOADOUT})! Unequip a tower first."
+                else:
+                    save["loadout"].append(tid)
+                    write_save(save, is_modded)
+                    msg = f"Equipped {info['name']} into Slot #{len(save['loadout'])}!"
+
 def run_match(stdscr, save, is_modded, map_idx, mode_idx):
     mdata = MAPS[map_idx]
     mode = MODES[mode_idx]["id"]
@@ -206,13 +295,16 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
     path_set = set(path)
     target_waves = 9999 if mode in ("endless", "freeplay") else mdata["waves"]
 
+    deck = list(save["loadout"])[:MAX_LOADOUT] or [1, 2, 3]
+    slot_to_kind = {i + 1: tid for i, tid in enumerate(deck)}
+
     is_sandbox = (mode == "freeplay") or is_modded
     cash = 999_999 if is_sandbox else (150 + save["perm_cash"] * 30)
     lives = 999 if is_sandbox else (20 + save["perm_lives"] * 3)
     wave = 0
     score = 0
     cx, cy = 15, 7
-    selected_blueprint = 1
+    selected_slot = 1
     show_all_ranges = False
     fast_forward = False
     auto_wave = False
@@ -223,9 +315,8 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
     explosions = []
     wave_active = False
     match_done = False
-    coins_awarded = 0
     acc_tag = "MODDED" if is_modded else "LEGIT"
-    msg = f"[{acc_tag} | {MODES[mode_idx]['name']}] Build [1-4/Enter], press [SPACE] for Wave 1!"
+    msg = f"[{acc_tag} | {MODES[mode_idx]['name']}] Build [1-{len(deck)}/Enter], press [SPACE] for Wave 1!"
     last_t = time.time()
 
     while True:
@@ -250,6 +341,9 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
                     continue
                 if e.slow_timer > 0:
                     e.slow_timer -= dt
+                if e.poison_timer > 0:
+                    e.poison_timer -= dt
+                    e.hp -= e.poison_dps * dt
                 spd = e.speed * (0.5 if e.slow_timer > 0 else 1.0)
                 e.pos += spd * dt
                 if int(e.pos) >= len(path):
@@ -278,26 +372,27 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
                 _, target, tc = in_range[0]
                 t.timer = t.cd
 
-                if t.kind == 1:
+                if t.kind in (1, 4, 7):  # Laser / Sniper / Inferno
                     target.hp -= t.dmg
                     t.total_dmg += t.dmg
-                    beams.append((t.x, t.y, tc[0], tc[1], 1, 0.14))
-                    popups.append((tc[0], tc[1] - 0.5, f"-{t.dmg}", 1, 0.45))
-                elif t.kind == 2:
+                    beams.append((t.x, t.y, tc[0], tc[1], t.color, 0.14))
+                    popups.append((tc[0], tc[1] - 0.5, f"-{t.dmg}", t.color, 0.45))
+                elif t.kind == 2:  # Frost
                     target.hp -= t.dmg
                     t.total_dmg += t.dmg
                     target.slow_timer = 2.5
                     beams.append((t.x, t.y, tc[0], tc[1], 4, 0.16))
                     popups.append((tc[0], tc[1] - 0.5, f"*{t.dmg}", 4, 0.45))
-                elif t.kind == 3:
-                    beams.append((t.x, t.y, tc[0], tc[1], 3, 0.18))
-                    explosions.append((tc[0], tc[1], 0.22))
+                elif t.kind in (3, 8):  # Cannon / Orbital AoE
+                    rad = 3.2 if t.kind == 8 else 2.4
+                    beams.append((t.x, t.y, tc[0], tc[1], t.color, 0.18))
+                    explosions.append((tc[0], tc[1], 0.24))
                     for _, other, oc in in_range:
-                        if math.hypot(oc[0] - tc[0], oc[1] - tc[1]) <= 2.4:
+                        if math.hypot(oc[0] - tc[0], oc[1] - tc[1]) <= rad:
                             other.hp -= t.dmg
                             t.total_dmg += t.dmg
-                    popups.append((tc[0], tc[1] - 0.5, f"!{t.dmg}", 3, 0.50))
-                elif t.kind == 4:
+                    popups.append((tc[0], tc[1] - 0.5, f"!{t.dmg}", t.color, 0.50))
+                elif t.kind == 5:  # Tesla chain
                     chain = in_range[:3]
                     prev_x, prev_y = t.x, t.y
                     for idx_c, (_, other, oc) in enumerate(chain):
@@ -307,6 +402,13 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
                         beams.append((prev_x, prev_y, oc[0], oc[1], 5, 0.16))
                         popups.append((oc[0], oc[1] - 0.5, f"~{dealt}", 5, 0.45))
                         prev_x, prev_y = oc
+                elif t.kind == 6:  # Venom acid DoT
+                    target.hp -= t.dmg
+                    t.total_dmg += t.dmg
+                    target.poison_timer = 3.0
+                    target.poison_dps = max(target.poison_dps, int(t.dmg * 0.65))
+                    beams.append((t.x, t.y, tc[0], tc[1], 2, 0.15))
+                    popups.append((tc[0], tc[1] - 0.5, f"+{t.dmg}", 2, 0.45))
 
                 for e in enemies:
                     if e.alive and e.hp <= 0:
@@ -323,7 +425,6 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
                 wave_active = False
                 match_done = True
                 if mode == "freeplay":
-                    coins_awarded = 0
                     msg = f"FREEPLAY ENDED on Wave {wave}! (No Coins earned in Freeplay)"
                 else:
                     greed = 1.0 + 0.15 * save["perm_greed"]
@@ -365,6 +466,7 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
         stdscr.attroff(curses.color_pair(7) | curses.A_BOLD)
 
         ox, oy = 2, 2
+        active_kind = slot_to_kind[selected_slot]
         range_centers = []
         if show_all_ranges:
             for t in towers.values():
@@ -373,7 +475,7 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
             t = towers[(cx, cy)]
             range_centers.append((t.x, t.y, t.range, t.color))
         elif (cx, cy) not in path_set:
-            bp = TOWER_TYPES[selected_blueprint]
+            bp = TOWER_TYPES[active_kind]
             range_centers.append((cx, cy, bp["range"], bp["color"]))
 
         for y in range(MAP_H):
@@ -438,49 +540,47 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
 
         sx = ox + MAP_W + 3
         if sx + 30 < w:
-            stdscr.addstr(2, sx, "TOWER BLUEPRINTS [1-4]", curses.color_pair(1) | curses.A_BOLD)
-            for k, info in TOWER_TYPES.items():
-                mark = ">" if k == selected_blueprint else " "
-                attr = curses.color_pair(info["color"]) | (curses.A_BOLD if k == selected_blueprint else curses.A_NORMAL)
+            stdscr.addstr(2, sx, f"EQUIPPED DECK [1-{len(deck)}]", curses.color_pair(1) | curses.A_BOLD)
+            for slot_idx, tid in slot_to_kind.items():
+                info = TOWER_TYPES[tid]
+                mark = ">" if slot_idx == selected_slot else " "
+                attr = curses.color_pair(info["color"]) | (curses.A_BOLD if slot_idx == selected_slot else curses.A_NORMAL)
                 cost_lbl = "FREE" if mode == "freeplay" else f"${info['cost']}"
                 cap_lbl = 50 if mode == "freeplay" else info["max_lvl"]
-                stdscr.addstr(2 + k, sx, f"{mark}[{k}] {info['name']:<6} {cost_lbl:<4} MaxLv:{cap_lbl}", attr)
-            stdscr.addstr(7, sx, TOWER_TYPES[selected_blueprint]["desc"][:w-sx-1], curses.A_DIM)
+                stdscr.addstr(2 + slot_idx, sx, f"{mark}[{slot_idx}] {info['name']:<7} {cost_lbl:<4} Cap:{cap_lbl}", attr)
+            stdscr.addstr(8, sx, TOWER_TYPES[active_kind]["desc"][:w-sx-1], curses.A_DIM)
 
-            stdscr.addstr(9, sx, "INSPECTOR", curses.color_pair(1) | curses.A_BOLD)
+            stdscr.addstr(10, sx, "INSPECTOR", curses.color_pair(1) | curses.A_BOLD)
             if (cx, cy) in towers:
                 t = towers[(cx, cy)]
-                stdscr.addstr(10, sx, f"{t.name} Lv.{t.level}/{t.max_lvl} | Kills:{t.kills}")
-                stdscr.addstr(11, sx, f"Dmg:{t.dmg}  Range:{t.range:.1f}  CD:{t.cd:.2f}s")
+                stdscr.addstr(11, sx, f"{t.name} Lv.{t.level}/{t.max_lvl} | Kills:{t.kills}")
+                stdscr.addstr(12, sx, f"Dmg:{t.dmg}  Range:{t.range:.1f}  CD:{t.cd:.2f}s")
                 if t.is_maxed():
-                    stdscr.addstr(12, sx, f"MAX LEVEL REACHED  [X] Sell (+${int(t.invested*0.6)})", curses.color_pair(3) | curses.A_BOLD)
+                    stdscr.addstr(13, sx, f"MAX LEVEL  [X] Sell (+${int(t.invested*0.6)})", curses.color_pair(3) | curses.A_BOLD)
                 else:
                     up_lbl = "FREE" if mode == "freeplay" else f"${t.upgrade_cost()}"
-                    stdscr.addstr(12, sx, f"[U] Upgrade ({up_lbl})  [X] Sell (+${int(t.invested*0.6)})", curses.color_pair(2))
+                    stdscr.addstr(13, sx, f"[U] Upgrade ({up_lbl})  [X] Sell (+${int(t.invested*0.6)})", curses.color_pair(2))
             elif (cx, cy) in path_set:
-                stdscr.addstr(10, sx, "Enemy Path (Range overlap lit)", curses.color_pair(3))
+                stdscr.addstr(11, sx, "Enemy Path (Range overlap lit)", curses.color_pair(3))
             else:
-                bp = TOWER_TYPES[selected_blueprint]
+                bp = TOWER_TYPES[active_kind]
                 cap_lbl = 50 if mode == "freeplay" else bp["max_lvl"]
-                stdscr.addstr(10, sx, f"Preview: {bp['name']} (Range {bp['range']}, Cap Lv.{cap_lbl})", curses.color_pair(bp["color"]))
-                stdscr.addstr(11, sx, f"Press [ENTER] or [{selected_blueprint}] to build")
+                stdscr.addstr(11, sx, f"Preview: {bp['name']} (R:{bp['range']} Cap:{cap_lbl})", curses.color_pair(bp["color"]))
+                stdscr.addstr(12, sx, f"Press [ENTER] or [{selected_slot}] to build")
 
             active_creeps = [e for e in enemies if e.alive and e.coords(path) is not None]
             if active_creeps:
                 lead = max(active_creeps, key=lambda item: item.pos)
-                stdscr.addstr(14, sx, f"LEAD ENEMY ({lead.kind.upper()})", curses.color_pair(6) | curses.A_BOLD)
-                stdscr.addstr(15, sx, f"[{hp_bar(lead.hp, lead.max_hp, 12)}] {max(0, lead.hp)}/{lead.max_hp}")
+                stdscr.addstr(15, sx, f"LEAD ({lead.kind.upper()}): [{hp_bar(lead.hp, lead.max_hp, 10)}] {max(0, int(lead.hp))}", curses.color_pair(6))
             else:
-                stdscr.addstr(14, sx, f"[R] Ranges:{'ON' if show_all_ranges else 'OFF'}  [F] Speed:{spd_tag}", curses.A_DIM)
-                extra = "  [+] Skip Wave" if mode == "freeplay" else ""
-                stdscr.addstr(15, sx, f"[V] Auto:{auto_tag}{extra}", curses.A_DIM)
+                stdscr.addstr(15, sx, f"[R] Ranges:{'ON' if show_all_ranges else 'OFF'} [F] {spd_tag} [V] Auto:{auto_tag}", curses.A_DIM)
 
         if match_done:
             col = 2 if lives > 0 else 6
             stdscr.addstr(oy + MAP_H + 1, 2, f"{msg}  Press [G] Casino/Shop or [ESC] Menu!", curses.color_pair(col) | curses.A_BOLD)
         else:
             stdscr.addstr(oy + MAP_H + 1, 2, msg[:w-4], curses.color_pair(4) | curses.A_BOLD)
-        stdscr.addstr(oy + MAP_H + 2, 2, "[Arrows/WASD] Move  [1-4/Enter] Build  [U] Upgrade  [X] Sell  [R] Ranges  [F] 2x  [V] Auto  [SPACE] Wave  [ESC] Menu"[:w-4], curses.A_DIM)
+        stdscr.addstr(oy + MAP_H + 2, 2, f"[Arrows/WASD] Move  [1-{len(deck)}/Enter] Build  [U] Upgrade  [X] Sell  [R] Ranges  [F] 2x  [SPACE] Wave  [ESC] Menu"[:w-4], curses.A_DIM)
 
         stdscr.refresh()
         time.sleep(0.025)
@@ -511,10 +611,10 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
             cx = max(0, cx - 1)
         elif ch in (curses.KEY_RIGHT, ord("d"), ord("D")):
             cx = min(MAP_W - 1, cx + 1)
-        elif not match_done and ch in (ord("1"), ord("2"), ord("3"), ord("4"), 10, 13):
-            if ch in (ord("1"), ord("2"), ord("3"), ord("4")):
-                selected_blueprint = int(chr(ch))
-            kind = selected_blueprint
+        elif not match_done and (ch in (10, 13) or (ord("1") <= ch <= ord(str(len(deck))))):
+            if ord("1") <= ch <= ord(str(len(deck))):
+                selected_slot = int(chr(ch))
+            kind = slot_to_kind[selected_slot]
             cost = 0 if mode == "freeplay" else TOWER_TYPES[kind]["cost"]
             if (cx, cy) in path_set or (cx, cy) in towers:
                 msg = f"Selected {TOWER_TYPES[kind]['name']} blueprint."
@@ -550,35 +650,70 @@ def run_match(stdscr, save, is_modded, map_idx, mode_idx):
                 wave_active = True
                 msg = f"Wave {wave} incoming!"
 
+def open_tower_crate(save, is_modded):
+    crate_cost = 150
+    if save["coins"] < crate_cost:
+        return f"Need {crate_cost} Coins to open a Tower Crate!", 6
+    save["coins"] -= crate_cost
+
+    # Weighted rarity roll: Rare (45%), Epic (38%), Legendary (17%)
+    roll = random.random()
+    if roll < 0.17:
+        pool = [8]          # Legendary: Orbital
+    elif roll < 0.55:
+        pool = [6, 7]       # Epic: Venom, Inferno
+    else:
+        pool = [4, 5]       # Rare: Sniper, Tesla
+
+    won_id = random.choice(pool)
+    info = TOWER_TYPES[won_id]
+    if won_id not in save["unlocked"]:
+        save["unlocked"].append(won_id)
+        save["unlocked"].sort()
+        if len(save["loadout"]) < MAX_LOADOUT:
+            save["loadout"].append(won_id)
+            extra = f"Auto-equipped into Deck Slot #{len(save['loadout'])}!"
+        else:
+            extra = "Equip it in [L] Loadout Deck!"
+        write_save(save, is_modded)
+        return f"NEW {info['rarity'].upper()} UNLOCK: {info['name']} Tower! {extra}", 2
+    else:
+        # Duplicate tower refunds 100 Coins + grants +1 permanent damage shard if not maxed
+        refund = 100
+        save["coins"] += refund
+        write_save(save, is_modded)
+        return f"CRATE DROP: Duplicate {info['name']} ({info['rarity']}) -> Refunded +{refund} Coins!", 3
+
 def run_casino_and_shop(stdscr, save, is_modded):
     stdscr.nodelay(False)
     bet = 50
     reels = ["💎", "⚡", "🍒"]
     acc_tag = "MODDED SANDBOX ACC" if is_modded else "LEGIT ACCOUNT"
-    result_msg = f"[{acc_tag}] Place a wager in the Casino or buy Permanent Upgrades (Max Lv.{SHOP_MAX_LVL})!"
+    result_msg = f"[{acc_tag}] Open Tower Crates [4] to unlock Rare/Epic/Legendary towers!"
     result_col = 4
 
     while True:
         stdscr.erase()
         h, w = stdscr.getmaxyx()
 
-        banner = f" Q-TD [{acc_tag}] // CASINO & SHOP   Coins: {save['coins']}   Wins: {save['wins']} "
+        banner = f" Q-TD [{acc_tag}] // CASINO, CRATES & SHOP   Coins: {save['coins']}   Unlocked: {len(save['unlocked'])}/{len(TOWER_TYPES)} "
         stdscr.attron(curses.color_pair(7) | curses.A_BOLD)
         stdscr.addstr(0, 0, banner.ljust(w)[:w])
         stdscr.attroff(curses.color_pair(7) | curses.A_BOLD)
 
-        stdscr.addstr(2, 3, "=== HIGH-STAKES COIN CASINO ===", curses.color_pair(5) | curses.A_BOLD)
-        stdscr.addstr(3, 3, f"Current Wager: {bet} Coins   ([- / +] Adjust Bet, [M] Max Bet)")
+        stdscr.addstr(2, 3, "=== COIN CASINO & TOWER CRATES ===", curses.color_pair(5) | curses.A_BOLD)
+        stdscr.addstr(3, 3, f"Slot/Flip Wager: {bet} Coins ([- / +] Adjust, [M] Max)   |   Crate Cost: 150 Coins")
 
         stdscr.addstr(5, 5, "┌─────┬─────┬─────┐", curses.color_pair(3) | curses.A_BOLD)
         stdscr.addstr(6, 5, f"│ {reels[0]}  │ {reels[1]}  │ {reels[2]}  │", curses.color_pair(3) | curses.A_BOLD)
         stdscr.addstr(7, 5, "└─────┴─────┴─────┘", curses.color_pair(3) | curses.A_BOLD)
 
-        stdscr.addstr(9, 3, "[1] Spin Aero Slots   (2 Match = 2x | 3 Match = 5x | 3x💎 = 12x)", curses.color_pair(1))
-        stdscr.addstr(10, 3, "[2] Coinflip Double   (50% Chance -> 2x Payout)", curses.color_pair(2))
-        stdscr.addstr(11, 3, "[3] High-Risk Roulette(25% Chance -> 4x Payout)", curses.color_pair(6))
+        stdscr.addstr(9, 3, "[1] Spin Aero Slots    (2 Match = 2x | 3 Match = 5x | 3x💎 = 12x)", curses.color_pair(1))
+        stdscr.addstr(10, 3, "[2] Coinflip Double    (50% Chance -> 2x Payout)", curses.color_pair(2))
+        stdscr.addstr(11, 3, "[3] High-Risk Roulette (25% Chance -> 4x Payout)", curses.color_pair(6))
+        stdscr.addstr(12, 3, "[4] OPEN TOWER CRATE   (150 Coins — Drops Rare/Epic/Legendary Towers!)", curses.color_pair(3) | curses.A_BOLD)
 
-        stdscr.addstr(13, 3, f"=== PERMANENT ARSENAL SHOP (CAP: LV.{SHOP_MAX_LVL}) ===", curses.color_pair(2) | curses.A_BOLD)
+        stdscr.addstr(14, 3, f"=== PERMANENT ARSENAL SHOP (CAP: LV.{SHOP_MAX_LVL}) ===", curses.color_pair(2) | curses.A_BOLD)
         c_dmg = 120 + save["perm_dmg"] * 90
         c_cash = 100 + save["perm_cash"] * 80
         c_lives = 100 + save["perm_lives"] * 75
@@ -588,13 +723,13 @@ def run_casino_and_shop(stdscr, save, is_modded):
             status = "MAXED" if lvl >= SHOP_MAX_LVL else f"Cost: {cost} Coins"
             return f"[{key}] {label:<22} Lv.{lvl:>2}/{SHOP_MAX_LVL} ({buff_str:<13})  {status}"
 
-        stdscr.addstr(14, 3, fmt_shop("D", "Global Tower Damage",  save["perm_dmg"],   f"+{save['perm_dmg']*10}% Dmg",   c_dmg))
-        stdscr.addstr(15, 3, fmt_shop("C", "Starting Match Cash",  save["perm_cash"],  f"+${save['perm_cash']*30} Start", c_cash))
-        stdscr.addstr(16, 3, fmt_shop("H", "Reinforced Base Core", save["perm_lives"], f"+{save['perm_lives']*3} HP",     c_lives))
-        stdscr.addstr(17, 3, fmt_shop("G", "Bounty Multiplier",    save["perm_greed"], f"+{save['perm_greed']*15}% Coins",c_greed))
+        stdscr.addstr(15, 3, fmt_shop("D", "Global Tower Damage",  save["perm_dmg"],   f"+{save['perm_dmg']*10}% Dmg",   c_dmg))
+        stdscr.addstr(16, 3, fmt_shop("C", "Starting Match Cash",  save["perm_cash"],  f"+${save['perm_cash']*30} Start", c_cash))
+        stdscr.addstr(17, 3, fmt_shop("H", "Reinforced Base Core", save["perm_lives"], f"+{save['perm_lives']*3} HP",     c_lives))
+        stdscr.addstr(18, 3, fmt_shop("G", "Bounty Multiplier",    save["perm_greed"], f"+{save['perm_greed']*15}% Coins",c_greed))
 
-        stdscr.addstr(19, 3, result_msg[:w-6], curses.color_pair(result_col) | curses.A_BOLD)
-        stdscr.addstr(21, 3, "[1/2/3] Gamble  [-/+] Bet  [D/C/H/G] Buy Upgrade  [ENTER / ESC] Back to Play Menu", curses.A_DIM)
+        stdscr.addstr(20, 3, result_msg[:w-6], curses.color_pair(result_col) | curses.A_BOLD)
+        stdscr.addstr(22, 3, "[1-3] Gamble  [4] Open Crate  [-/+] Bet  [D/C/H/G] Upgrade  [ENTER/ESC] Menu", curses.A_DIM)
 
         stdscr.refresh()
         ch = stdscr.getch()
@@ -607,6 +742,8 @@ def run_casino_and_shop(stdscr, save, is_modded):
             bet = min(max(25, save["coins"]), bet + 25)
         elif ch in (ord("m"), ord("M")):
             bet = max(25, save["coins"])
+        elif ch == ord("4"):
+            result_msg, result_col = open_tower_crate(save, is_modded)
         elif ch in (ord("1"), ord("2"), ord("3")):
             if save["coins"] < bet:
                 result_msg = f"Not enough coins for a {bet} coin bet!"
@@ -698,7 +835,7 @@ def main(stdscr):
         h, w = stdscr.getmaxyx()
 
         acc_label = "MODDED SANDBOX ACC" if is_modded else "LEGIT ACCOUNT"
-        banner = f" Q-TD // {acc_label}   Coins: {save['coins']}   Matches Won: {save['wins']} "
+        banner = f" Q-TD // {acc_label}   Coins: {save['coins']}   Towers: {len(save['unlocked'])}/{len(TOWER_TYPES)}   Wins: {save['wins']} "
         stdscr.attron(curses.color_pair(7) | curses.A_BOLD)
         stdscr.addstr(0, 0, banner.ljust(w)[:w])
         stdscr.attroff(curses.color_pair(7) | curses.A_BOLD)
@@ -707,12 +844,14 @@ def main(stdscr):
         stdscr.addstr(3, 4, "║              Q-TD: TACTICAL TOWER DEFENSE              ║", curses.color_pair(1) | curses.A_BOLD)
         stdscr.addstr(4, 4, "╚════════════════════════════════════════════════════════╝", curses.color_pair(1) | curses.A_BOLD)
 
+        deck_str = ", ".join(TOWER_TYPES[t]["name"] for t in save["loadout"])
         options = [
             f"[ ▶ PLAY MATCH ]     {MAPS[selected_map]['name']} ({MODES[selected_mode]['name']})",
+            f"[ 🎒 LOADOUT DECK ]  Equipped ({len(save['loadout'])}/{MAX_LOADOUT}): {deck_str}",
             f"[ 🎮 GAME MODE ]     {MODES[selected_mode]['name']} — {MODES[selected_mode]['desc']}",
             f"[ 🗺  ARENA MAP ]     {MAPS[selected_map]['name']} ({MAPS[selected_map]['diff']} | {MAPS[selected_map]['mult']}x Coins)",
-            f"[ 👤 ACCOUNT ]       {acc_label} (Press ENTER/A to switch Legit <-> Modded)",
-            f"[ 🎰 CASINO & SHOP ] Wager Coins ({save['coins']}) & Buy Permanent Upgrades (Max Lv.50)",
+            f"[ 👤 ACCOUNT ]       {acc_label} (Switch Legit <-> Modded)",
+            f"[ 🎰 CRATES & SHOP ] Open Tower Crates (150c), Gamble & Upgrade (Max Lv.50)",
             f"[ ✖  QUIT GAME ]     Exit to Terminal",
         ]
 
@@ -723,12 +862,10 @@ def main(stdscr):
                 stdscr.addstr(y, 5, f"  {label}  "[:w-7])
                 stdscr.attroff(curses.color_pair(7) | curses.A_BOLD)
             else:
-                col = 2 if i == 0 else (3 if i == 1 else (6 if (i == 3 and is_modded) else (5 if i == 4 else 0)))
+                col = 2 if i == 0 else (1 if i == 1 else (3 if i == 2 else (6 if (i == 4 and is_modded) else (5 if i == 5 else 0))))
                 stdscr.addstr(y, 5, f"  {label}  "[:w-7], curses.color_pair(col))
 
-        stdscr.addstr(19, 5, f"ACTIVE ACCOUNT BUFFS (CAP LV.{SHOP_MAX_LVL}):", curses.color_pair(4) | curses.A_BOLD)
-        stdscr.addstr(20, 5, f"Damage: +{save['perm_dmg']*10}% (Lv.{save['perm_dmg']}) | Start Cash: +${save['perm_cash']*30} (Lv.{save['perm_cash']}) | HP: +{save['perm_lives']*3} | Coins: +{save['perm_greed']*15}%")
-        stdscr.addstr(22, 5, "[Up/Down] Navigate  [ENTER] Select  [M] Mode  [A] Switch Account  [G] Casino  [Q] Quit"[:w-7], curses.A_DIM)
+        stdscr.addstr(21, 5, "[Up/Down] Navigate  [ENTER] Select  [L] Loadout  [M] Mode  [A] Account  [G] Crates/Casino  [Q] Quit"[:w-7], curses.A_DIM)
 
         stdscr.refresh()
         ch = stdscr.getch()
@@ -738,6 +875,8 @@ def main(stdscr):
             menu_idx = (menu_idx - 1) % len(options)
         elif ch in (curses.KEY_DOWN, ord("s"), ord("S")):
             menu_idx = (menu_idx + 1) % len(options)
+        elif ch in (ord("l"), ord("L")):
+            run_loadout(stdscr, save, is_modded)
         elif ch in (ord("m"), ord("M")):
             selected_mode = (selected_mode + 1) % len(MODES)
         elif ch in (ord("a"), ord("A")):
@@ -752,19 +891,21 @@ def main(stdscr):
                 if res == "casino":
                     run_casino_and_shop(stdscr, save, is_modded)
             elif menu_idx == 1:
-                selected_mode = (selected_mode + 1) % len(MODES)
+                run_loadout(stdscr, save, is_modded)
             elif menu_idx == 2:
-                selected_map = (selected_map + 1) % len(MAPS)
+                selected_mode = (selected_mode + 1) % len(MODES)
             elif menu_idx == 3:
+                selected_map = (selected_map + 1) % len(MAPS)
+            elif menu_idx == 4:
                 is_modded = not is_modded
                 save = load_save(is_modded)
-            elif menu_idx == 4:
-                run_casino_and_shop(stdscr, save, is_modded)
             elif menu_idx == 5:
+                run_casino_and_shop(stdscr, save, is_modded)
+            elif menu_idx == 6:
                 break
 
 if __name__ == "__main__":
     try:
-    curses.wrapper(main)
-except KeyboardInterrupt:
-    pass
+        curses.wrapper(main)
+    except KeyboardInterrupt:
+        pass
