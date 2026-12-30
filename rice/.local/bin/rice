@@ -4,121 +4,156 @@ import os, sys, re, json, subprocess, glob, random
 STATE_FILE = os.path.expanduser("~/.cache/rice-theme.json")
 
 PALETTES = {
-    "matrix": {
-        "name": "Matrix Hacker Green", "icon": "🟢",
-        "base": "#050b07", "mantle": "#030704", "crust": "#010302", "surface0": "#0f2417",
-        "text": "#00ff66", "subtext": "#45b36b",
-        "accent1": "#00ff66", "accent2": "#00cc52", "accent3": "#80ffaa", "red": "#ff3355", "green": "#00ff66",
-        "hypr_a1": "00ff66ee", "hypr_a2": "00cc52ee",
+    "crimson": {
+        "name": "Crimson Red", "icon": "🔴",
+        "base": "#1c1215", "base_rgb": "28, 18, 21", "mantle": "#140c0e", "crust": "#0d0709", "surface0": "#301d22",
+        "text": "#f8e1e6", "subtext": "#c49aa3",
+        "accent1": "#ff4d6d", "accent2": "#ff758f", "accent3": "#ffb3c1", "red": "#ff4d6d", "green": "#80ed99",
+        "hypr_a1": "ff4d6dee", "hypr_a2": "ff758fee",
     },
-    "emerald": {
-        "name": "Emerald Glass", "icon": "💚",
-        "base": "#111f1a", "mantle": "#0b1612", "crust": "#070f0c", "surface0": "#1d352c",
-        "text": "#d8f3dc", "subtext": "#95d5b2",
-        "accent1": "#52b788", "accent2": "#40916c", "accent3": "#74c69d", "red": "#f28482", "green": "#52b788",
-        "hypr_a1": "52b788ee", "hypr_a2": "74c69dee",
+    "blood": {
+        "name": "Blood Obsidian", "icon": "🩸",
+        "base": "#12090b", "base_rgb": "18, 9, 11", "mantle": "#0a0405", "crust": "#050203", "surface0": "#261216",
+        "text": "#f5d0d6", "subtext": "#b8828b",
+        "accent1": "#e63946", "accent2": "#ff5a5f", "accent3": "#f77f00", "red": "#e63946", "green": "#a6e3a1",
+        "hypr_a1": "e63946ee", "hypr_a2": "ff5a5fee",
+    },
+    "sapphire": {
+        "name": "Sapphire Blue", "icon": "🔵",
+        "base": "#111827", "base_rgb": "17, 24, 39", "mantle": "#0b111d", "crust": "#070b14", "surface0": "#1f2b42",
+        "text": "#e2e8f0", "subtext": "#94a3b8",
+        "accent1": "#3b82f6", "accent2": "#38bdf8", "accent3": "#60a5fa", "red": "#f87171", "green": "#4ade80",
+        "hypr_a1": "3b82f6ee", "hypr_a2": "38bdf8ee",
+    },
+    "cobalt": {
+        "name": "Electric Cobalt", "icon": "💎",
+        "base": "#0d1526", "base_rgb": "13, 21, 38", "mantle": "#080d18", "crust": "#050810", "surface0": "#182642",
+        "text": "#dbeafe", "subtext": "#93c5fd",
+        "accent1": "#00a8ff", "accent2": "#0097e6", "accent3": "#74b9ff", "red": "#ff6b6b", "green": "#55efc4",
+        "hypr_a1": "00a8ffee", "hypr_a2": "74b9ffee",
+    },
+    "gold": {
+        "name": "Solar Gold Yellow", "icon": "🟡",
+        "base": "#1c1912", "base_rgb": "28, 25, 18", "mantle": "#14110c", "crust": "#0c0a07", "surface0": "#2e291d",
+        "text": "#fef3c7", "subtext": "#d6c596",
+        "accent1": "#facc15", "accent2": "#fbbf24", "accent3": "#fde047", "red": "#f87171", "green": "#a3e635",
+        "hypr_a1": "facc15ee", "hypr_a2": "fbbf24ee",
+    },
+    "amber": {
+        "name": "Warm Sunset Amber", "icon": "🟠",
+        "base": "#1f1612", "base_rgb": "31, 22, 18", "mantle": "#160f0c", "crust": "#0e0907", "surface0": "#33241d",
+        "text": "#ffedd5", "subtext": "#d6b296",
+        "accent1": "#fb923c", "accent2": "#f97316", "accent3": "#fdba74", "red": "#f87171", "green": "#86efac",
+        "hypr_a1": "fb923cee", "hypr_a2": "f97316ee",
+    },
+    "cyan": {
+        "name": "Arctic Cyan", "icon": "🧊",
+        "base": "#0f1c21", "base_rgb": "15, 28, 33", "mantle": "#091216", "crust": "#050b0d", "surface0": "#1a2f38",
+        "text": "#cffafe", "subtext": "#8ecae6",
+        "accent1": "#22d3ee", "accent2": "#06b6d4", "accent3": "#67e8f9", "red": "#fb7185", "green": "#34d399",
+        "hypr_a1": "22d3eeee", "hypr_a2": "67e8f9ee",
+    },
+    "sakura": {
+        "name": "Sakura Blossom", "icon": "🌸",
+        "base": "#21161e", "base_rgb": "33, 22, 30", "mantle": "#170f15", "crust": "#0f090d", "surface0": "#362331",
+        "text": "#fce7f3", "subtext": "#d4a5c2",
+        "accent1": "#f472b6", "accent2": "#f9a8d4", "accent3": "#fbcfe8", "red": "#fb7185", "green": "#86efac",
+        "hypr_a1": "f472b6ee", "hypr_a2": "f9a8d4ee",
+    },
+    "mono": {
+        "name": "Minimal Monochrome", "icon": "⚪",
+        "base": "#141414", "base_rgb": "20, 20, 20", "mantle": "#0d0d0d", "crust": "#070707", "surface0": "#262626",
+        "text": "#f5f5f5", "subtext": "#a3a3a3",
+        "accent1": "#e5e5e5", "accent2": "#a3a3a3", "accent3": "#ffffff", "red": "#f87171", "green": "#86efac",
+        "hypr_a1": "e5e5e5ee", "hypr_a2": "a3a3a3ee",
+    },
+    "mocha": {
+        "name": "Catppuccin Mocha", "icon": "🌌",
+        "base": "#1e1e2e", "base_rgb": "30, 30, 46", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
+        "text": "#cdd6f4", "subtext": "#a6adc8",
+        "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7", "red": "#f38ba8", "green": "#a6e3a1",
+        "hypr_a1": "cba6f7ee", "hypr_a2": "89b4faee",
     },
     "mint": {
         "name": "Catppuccin Mint", "icon": "🌿",
-        "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
+        "base": "#1e1e2e", "base_rgb": "30, 30, 46", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
         "text": "#cdd6f4", "subtext": "#a6adc8",
         "accent1": "#a6e3a1", "accent2": "#94e2d5", "accent3": "#74c7ec", "red": "#f38ba8", "green": "#a6e3a1",
         "hypr_a1": "a6e3a1ee", "hypr_a2": "94e2d5ee",
     },
+    "emerald": {
+        "name": "Emerald Glass", "icon": "💚",
+        "base": "#111f1a", "base_rgb": "17, 31, 26", "mantle": "#0b1612", "crust": "#070f0c", "surface0": "#1d352c",
+        "text": "#d8f3dc", "subtext": "#95d5b2",
+        "accent1": "#52b788", "accent2": "#74c69d", "accent3": "#95d5b2", "red": "#f28482", "green": "#52b788",
+        "hypr_a1": "52b788ee", "hypr_a2": "74c69dee",
+    },
+    "matrix": {
+        "name": "Matrix Hacker Green", "icon": "🟢",
+        "base": "#07100a", "base_rgb": "7, 16, 10", "mantle": "#040a06", "crust": "#020503", "surface0": "#11291a",
+        "text": "#00ff66", "subtext": "#45b36b",
+        "accent1": "#00ff66", "accent2": "#00cc52", "accent3": "#80ffaa", "red": "#ff3355", "green": "#00ff66",
+        "hypr_a1": "00ff66ee", "hypr_a2": "00cc52ee",
+    },
     "forest": {
         "name": "Deep Moss Forest", "icon": "🌲",
-        "base": "#18211b", "mantle": "#121914", "crust": "#0c110e", "surface0": "#25332a",
+        "base": "#18211b", "base_rgb": "24, 33, 27", "mantle": "#121914", "crust": "#0c110e", "surface0": "#25332a",
         "text": "#e2ece5", "subtext": "#a3b8aa",
         "accent1": "#84a98c", "accent2": "#52796f", "accent3": "#cad2c5", "red": "#e07a5f", "green": "#84a98c",
         "hypr_a1": "84a98cee", "hypr_a2": "52796fee",
     },
     "lime": {
         "name": "Neon Acid Lime", "icon": "🔋",
-        "base": "#121417", "mantle": "#0c0e10", "crust": "#08090a", "surface0": "#202429",
+        "base": "#121417", "base_rgb": "18, 20, 23", "mantle": "#0c0e10", "crust": "#08090a", "surface0": "#202429",
         "text": "#eef5db", "subtext": "#a8b59b",
         "accent1": "#b8f200", "accent2": "#00e676", "accent3": "#76ff03", "red": "#ff5252", "green": "#b8f200",
         "hypr_a1": "b8f200ee", "hypr_a2": "00e676ee",
     },
-    "mocha": {
-        "name": "Catppuccin Mocha", "icon": "🌌",
-        "base": "#1e1e2e", "mantle": "#181825", "crust": "#11111b", "surface0": "#313244",
-        "text": "#cdd6f4", "subtext": "#a6adc8",
-        "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7", "red": "#f38ba8", "green": "#a6e3a1",
-        "hypr_a1": "cba6f7ee", "hypr_a2": "89b4faee",
-    },
-    "macchiato": {
-        "name": "Catppuccin Macchiato", "icon": "🌺",
-        "base": "#24273a", "mantle": "#1e2030", "crust": "#181926", "surface0": "#363a4f",
-        "text": "#cad3f5", "subtext": "#a5adcb",
-        "accent1": "#c6a0f6", "accent2": "#8aadf4", "accent3": "#f5bde6", "red": "#ed8796", "green": "#a6da95",
-        "hypr_a1": "c6a0f6ee", "hypr_a2": "8aadf4ee",
-    },
-    "latte": {
-        "name": "Catppuccin Latte (Light)", "icon": "☀️",
-        "base": "#eff1f5", "mantle": "#e6e9ef", "crust": "#dce0e8", "surface0": "#ccd0da",
-        "text": "#4c4f69", "subtext": "#6c6f85",
-        "accent1": "#8839ef", "accent2": "#1e66f5", "accent3": "#ea76cb", "red": "#d20f39", "green": "#40a02b",
-        "hypr_a1": "8839efee", "hypr_a2": "1e66f5ee",
-    },
     "rosepine": {
         "name": "Rosé Pine", "icon": "🌹",
-        "base": "#191724", "mantle": "#1f1d2e", "crust": "#14121f", "surface0": "#26233a",
+        "base": "#191724", "base_rgb": "25, 23, 36", "mantle": "#1f1d2e", "crust": "#14121f", "surface0": "#26233a",
         "text": "#e0def4", "subtext": "#908caa",
         "accent1": "#c4a7e7", "accent2": "#ebbcba", "accent3": "#f6c177", "red": "#eb6f92", "green": "#9ccfd8",
         "hypr_a1": "c4a7e7ee", "hypr_a2": "ebbcbaee",
     },
     "tokyo": {
         "name": "Tokyo Night", "icon": "🌃",
-        "base": "#1a1b26", "mantle": "#16161e", "crust": "#101014", "surface0": "#292e42",
+        "base": "#1a1b26", "base_rgb": "26, 27, 38", "mantle": "#16161e", "crust": "#101014", "surface0": "#292e42",
         "text": "#c0caf5", "subtext": "#9aa5ce",
         "accent1": "#bb9af7", "accent2": "#7aa2f7", "accent3": "#7dcfff", "red": "#f7768e", "green": "#9ece6a",
         "hypr_a1": "bb9af7ee", "hypr_a2": "7aa2f7ee",
     },
     "dracula": {
         "name": "Dracula", "icon": "🧛",
-        "base": "#282a36", "mantle": "#21222c", "crust": "#191a21", "surface0": "#44475a",
+        "base": "#282a36", "base_rgb": "40, 42, 54", "mantle": "#21222c", "crust": "#191a21", "surface0": "#44475a",
         "text": "#f8f8f2", "subtext": "#bfbfbf",
         "accent1": "#bd93f9", "accent2": "#8be9fd", "accent3": "#ff79c6", "red": "#ff5555", "green": "#50fa7b",
         "hypr_a1": "bd93f9ee", "hypr_a2": "ff79c6ee",
     },
     "nord": {
         "name": "Nord Frost", "icon": "❄️",
-        "base": "#2e3440", "mantle": "#242933", "crust": "#1d212a", "surface0": "#3b4252",
+        "base": "#2e3440", "base_rgb": "46, 52, 64", "mantle": "#242933", "crust": "#1d212a", "surface0": "#3b4252",
         "text": "#eceff4", "subtext": "#d8dee9",
         "accent1": "#88c0d0", "accent2": "#81a1c1", "accent3": "#b48ead", "red": "#bf616a", "green": "#a3be8c",
         "hypr_a1": "88c0d0ee", "hypr_a2": "81a1c1ee",
     },
     "gruvbox": {
         "name": "Gruvbox Dark", "icon": "🍂",
-        "base": "#282828", "mantle": "#1d2021", "crust": "#141617", "surface0": "#3c3836",
+        "base": "#282828", "base_rgb": "40, 40, 40", "mantle": "#1d2021", "crust": "#141617", "surface0": "#3c3836",
         "text": "#ebdbb2", "subtext": "#a89984",
         "accent1": "#d3869b", "accent2": "#83a598", "accent3": "#fabd2f", "red": "#fb4934", "green": "#b8bb26",
         "hypr_a1": "d3869bee", "hypr_a2": "83a598ee",
     },
-    "everforest": {
-        "name": "Everforest", "icon": "🌲",
-        "base": "#2d353b", "mantle": "#232a2e", "crust": "#1e2326", "surface0": "#3d484d",
-        "text": "#d3c6aa", "subtext": "#9da9a0",
-        "accent1": "#a7c080", "accent2": "#7fbbb3", "accent3": "#d699b6", "red": "#e67e80", "green": "#a7c080",
-        "hypr_a1": "a7c080ee", "hypr_a2": "7fbbb3ee",
-    },
-    "kanagawa": {
-        "name": "Kanagawa Wave", "icon": "🌊",
-        "base": "#1f1f28", "mantle": "#16161d", "crust": "#0d0c0c", "surface0": "#2a2a37",
-        "text": "#dcd7ba", "subtext": "#c8c093",
-        "accent1": "#957fb8", "accent2": "#7e9cd8", "accent3": "#d27e99", "red": "#e46876", "green": "#98bb6c",
-        "hypr_a1": "957fb8ee", "hypr_a2": "7e9cd8ee",
-    },
     "cyberpunk": {
         "name": "Cyberpunk Neon", "icon": "⚡",
-        "base": "#0d0f18", "mantle": "#08090f", "crust": "#040508", "surface0": "#1c2033",
+        "base": "#0d0f18", "base_rgb": "13, 15, 24", "mantle": "#08090f", "crust": "#040508", "surface0": "#1c2033",
         "text": "#e6f1ff", "subtext": "#8b9bb4",
         "accent1": "#ff2a6d", "accent2": "#05d9e8", "accent3": "#f9f002", "red": "#ff2a6d", "green": "#00ff9f",
         "hypr_a1": "ff2a6dee", "hypr_a2": "05d9e8ee",
     },
     "amoled": {
         "name": "AMOLED Pitch Black", "icon": "🖤",
-        "base": "#000000", "mantle": "#09090d", "crust": "#000000", "surface0": "#181822",
+        "base": "#050508", "base_rgb": "5, 5, 8", "mantle": "#0a0a10", "crust": "#000000", "surface0": "#181822",
         "text": "#f4f4f8", "subtext": "#9ca0b0",
         "accent1": "#cba6f7", "accent2": "#89b4fa", "accent3": "#f5c2e7", "red": "#f38ba8", "green": "#a6e3a1",
         "hypr_a1": "cba6f7ee", "hypr_a2": "89b4faee",
@@ -136,7 +171,73 @@ def replace_all_palettes(text, p):
             if src_hex not in mapping:
                 mapping[src_hex] = p[field]
     pattern = re.compile("|".join(re.escape(k) for k in sorted(mapping, key=len, reverse=True)), re.I)
-    return pattern.sub(lambda m: mapping[m.group(0).lower()], text)
+    text = pattern.sub(lambda m: mapping[m.group(0).lower()], text)
+
+    # Also update rgba(r, g, b, alpha) base backgrounds so translucent glass stays transparent!
+    rgb_map = {pal["base_rgb"]: p["base_rgb"] for pal in PALETTES.values()}
+    for old_rgb, new_rgb in rgb_map.items():
+        if old_rgb != new_rgb:
+            text = text.replace(f"rgba({old_rgb},", f"rgba({new_rgb},")
+    return text
+
+def write_starship(p):
+    toml = f"""format = \"\"\"
+[\ue0b6]({p['accent1']})\\
+$os\\
+[\ue0b0](bg:{p['surface0']} fg:{p['accent1']})\\
+$directory\\
+[\ue0b0](bg:{p['mantle']} fg:{p['surface0']})\\
+$git_branch\\
+$git_status\\
+[\ue0b0](bg:{p['base']} fg:{p['mantle']})\\
+$cmd_duration\\
+$time\\
+[\ue0b4 ](fg:{p['base']})\\
+$line_break$character\"\"\"
+
+[os]
+disabled = false
+style = "bg:{p['accent1']} fg:{p['crust']} bold"
+format = "[$symbol ]($style)"
+
+[os.symbols]
+Arch = "\uf303"
+
+[directory]
+style = "bg:{p['surface0']} fg:{p['text']} bold"
+format = "[ \uf07c $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = "\ue725"
+style = "bg:{p['mantle']} fg:{p['accent2']} bold"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:{p['mantle']} fg:{p['green']} bold"
+format = "[$all_status$ahead_behind ]($style)"
+
+[cmd_duration]
+min_time = 500
+style = "bg:{p['base']} fg:{p['accent3']} bold"
+format = "[ \uf252 $duration ]($style)"
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "bg:{p['base']} fg:{p['subtext']} bold"
+format = "[ \uf017 $time ]($style)"
+
+[character]
+success_symbol = "[\u276f](bold {p['green']})"
+error_symbol = "[\u276f](bold {p['red']})"
+"""
+    sp = os.path.expanduser("~/.config/starship.toml")
+    if os.path.islink(sp):
+        os.unlink(sp)
+    with open(sp, "w", encoding="utf-8") as f:
+        f.write(toml)
 
 def apply_palette(key):
     p = PALETTES[key]
@@ -144,36 +245,44 @@ def apply_palette(key):
     with open(STATE_FILE, "w") as f:
         json.dump({"theme": key, **p}, f)
 
-    # 1. Kitty Terminal
+    # 1. Kitty Terminal (always keep background_opacity 0.85)
     kp = f"{home}/.config/kitty/kitty.conf"
     if os.path.exists(kp):
         ks = open(kp).read()
-        for k, v in [("foreground", p["text"]), ("background", p["base"]), ("cursor", p["accent3"]), ("selection_background", p["accent1"]), ("selection_foreground", p["crust"])]:
-            ks = re.sub(rf"(?m)^{k}\s+.*", f"{k:<22} {v}", ks)
-        if os.path.islink(kp): os.unlink(kp)
+        for k, v in [("foreground", p["text"]), ("background", p["base"]), ("cursor", p["accent3"]), ("selection_background", p["accent1"]), ("selection_foreground", p["crust"]), ("background_opacity", "0.85")]:
+            if re.search(rf"(?m)^{k}\s+", ks):
+                ks = re.sub(rf"(?m)^{k}\s+.*", f"{k:<22} {v}", ks)
+            else:
+                ks += f"\n{k:<22} {v}\n"
+        if os.path.islink(kp):
+            os.unlink(kp)
         open(kp, "w").write(ks)
         run_bg("kill -SIGUSR1 $(pidof kitty)")
 
-    # 2. Waybar, Rofi, SwayNC, Hyprlock
-    for rel in (".config/waybar/style.css", ".config/rofi/dmenu.rasi", ".config/swaync/style.css", ".config/hypr/hyprlock.conf"):
+    # 2. Starship Shell Prompt
+    write_starship(p)
+
+    # 3. Waybar, Rofi, SwayNC, Hyprlock
+    for rel in (".config/waybar/style.css", ".config/rofi/dmenu.rasi", ".config/rofi/config.rasi", ".config/swaync/style.css", ".config/hypr/hyprlock.conf"):
         fp = f"{home}/{rel}"
         if os.path.exists(fp):
             data = replace_all_palettes(open(fp).read(), p)
-            if os.path.islink(fp): os.unlink(fp)
+            if os.path.islink(fp):
+                os.unlink(fp)
             open(fp, "w").write(data)
 
-    # 3. Custom GTK4 Q-Suite Apps (QPanel, QWall, QLyrics)
+    # 4. Q-Suite Apps
     for app in ("qpanel", "qwall", "qlyrics"):
         ap = f"{home}/.local/bin/{app}"
         if os.path.exists(ap):
             open(ap, "w").write(replace_all_palettes(open(ap).read(), p))
 
-    # 4. Reload Waybar, SwayNC & Hyprland Borders
-    run_bg("killall waybar; sleep 0.12; waybar")
+    # 5. Reload Waybar, SwayNC & Hyprland Borders
+    run_bg("killall -9 waybar; sleep 0.15; waybar")
     run_bg("swaync-client -rs")
     run_bg(f"hyprctl keyword general:col.active_border 'rgba({p['hypr_a1']}) rgba({p['hypr_a2']}) 45deg'")
     run_bg(f"{home}/.local/bin/qsounds panel")
-    print(f"{p['icon']} Applied {p['name']} across Kitty, Waybar, Rofi, SwayNC, Hyprlock & Q-Suite!")
+    print(f"{p['icon']} Applied {p['name']} (with 0.85 Kitty transparency & Starship prompt)!")
 
 def show_menu():
     entries = [f"{v['icon']} Theme: {v['name']}  [{k}]" for k, v in PALETTES.items()] + [
@@ -209,7 +318,7 @@ def show_menu():
     elif "QCava" in choice:
         run_bg(os.path.expanduser("~/.local/bin/qcava"))
     elif "UI Sounds" in choice:
-        if os.path.exists("/tmp/qsounds.pid") or subprocess.getoutput("pgrep -x python3"):
+        if subprocess.getoutput("pgrep -f 'python3.*qsounds'"):
             run_bg("pkill -f 'python3.*qsounds'")
         else:
             run_bg(os.path.expanduser("~/.local/bin/qsounds"))
@@ -222,7 +331,7 @@ if __name__ == "__main__":
         apply_palette(arg)
     elif arg in ("list", "ls", "themes"):
         for k, v in PALETTES.items():
-            print(f"  {v['icon']} {k:<12} -> {v['name']} ({v['base']} / {v['accent1']})")
+            print(f"  {v['icon']} {k:<12} -> {v['name']}")
     elif arg in ("wall", "walls"):
         run_bg(os.path.expanduser("~/.local/bin/qwall"))
     elif arg in ("rand", "random"):
@@ -232,4 +341,4 @@ if __name__ == "__main__":
     elif arg == "panel":
         run_bg(os.path.expanduser("~/.local/bin/qpanel"))
     else:
-        print("Usage: rice [-menu | list | mocha | macchiato | latte | rosepine | tokyo | dracula | nord | gruvbox | everforest | kanagawa | cyberpunk | amoled | wall | rand | panel]")
+        print("Usage: rice [-menu | list | mocha | mint | emerald | matrix | forest | lime | rosepine | tokyo | dracula | nord | gruvbox | cyberpunk | amoled]")
