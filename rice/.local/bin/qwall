@@ -104,6 +104,17 @@ def get_thumb_pixbuf(wp):
     return pb
 
 def apply_wallpaper(path):
+    # Niri compositor support via swaybg + config.kdl persistence
+    if os.environ.get("NIRI_SOCKET") or os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "niri":
+        subprocess.run(["pkill", "-x", "swaybg"], stderr=subprocess.DEVNULL)
+        subprocess.Popen(["swaybg", "-i", path, "-m", "fill"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        niri_cfg = os.path.expanduser("~/.config/niri/config.kdl")
+        if os.path.exists(niri_cfg):
+            import re
+            txt = open(niri_cfg, encoding="utf-8").read()
+            txt = re.sub(r'(spawn-at-startup\s+"swaybg"\s+"-i"\s+")[^"]+(")', lambda m: m.group(1) + path + m.group(2), txt)
+            open(niri_cfg, "w", encoding="utf-8").write(txt)
+
     subprocess.Popen(
         ["awww", "img", path, "--transition-type", "grow", "--transition-duration", "0.7"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
