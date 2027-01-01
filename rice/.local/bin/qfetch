@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+import os, sys, time, json, socket, shutil, subprocess, urllib.request
+
+# Theme color palettes synced with your active ~/.cache/rice-current
+PALETTES = {
+    "aero":       ("\033[38;2;56;189;248m",  "\033[38;2;74;222;128m",  "\033[38;2;250;204;21m"),
+    "mocha":      ("\033[38;2;203;166;247m", "\033[38;2;137;180;250m", "\033[38;2;245;194;231m"),
+    "sapphire":   ("\033[38;2;116;199;236m", "\033[38;2;137;220;235m", "\033[38;2;180;190;254m"),
+    "cyberpunk":  ("\033[38;2;255;0;128m",   "\033[38;2;0;255;240m",   "\033[38;2;252;238;10m"),
+    "nord":       ("\033[38;2;136;192;208m", "\033[38;2;129;161;193m", "\033[38;2;163;190;140m"),
+    "gruvbox":    ("\033[38;2;254;128;25m",  "\033[38;2;184;187;38m",  "\033[38;2;250;189;47m"),
+}
+RST = "\033[0m"
+BOLD = "\033[1m"
+DIM = "\033[2m"
+
+def get_rice_theme():
+    p = os.path.expanduser("~/.cache/rice-current")
+    if os.path.exists(p):
+        t = open(p).read().strip().lower()
+        if t:
+            return t
+    return "mocha"
+
+def cmd_out(cmd):
+    try:
+        return subprocess.check_output(cmd, shell=True, stderr=subprocess.DEVNULL, text=True).strip()
+    except Exception:
+        return ""
+
+def get_uptime():
+    try:
+        sec = float(open("/proc/uptime").read().split()[0])
+        h = int(sec // 3600)
+        m = int((sec % 3600) // 60)
+        return f"{h}h {m}m" if h else f"{m}m"
+    except Exception:
+        return "unknown"
+
+def get_mem():
+    try:
+        info = {}
+        for line in open("/proc/meminfo"):
+            k, v = line.split(":")
+            info[k] = int(v.strip().split()[0])
+        total = info["MemTotal"] / 1024 / 1024
+        avail = info["MemAvailable"] / 1024 / 1024
+        used = total - avail
+        pct = int((used / total) * 100)
+        return used, total, pct
+    except Exception:
+        return 0.0, 0.0, 0
+
+def get_cpu_model():
+    try:
+        for line in open("/proc/cpuinfo"):
+            if "model name" in line:
+                name = line.split(":", 1)[1].strip()
+                for junk in ("(R)", "(TM)", "CPU", "Processor", "with Radeon Graphics"):
+                    name = name.replace(junk, "")
+                return " ".join(name.split())[:28]
+    except Exception:
+        pass
+    return "x86_64 CPU"
+
+def get_cpu_load():
+    try:
+        load1 = os.getloadavg()[0]
+        cores = os.cpu_count() or 1
+        return min(100, int((load1 / cores) * 100))
+    except Exception:
+        return 0
+
+def get_disk():
+    u = shutil.disk_usage("/")
+    used = u.used / (1024**3)
+    tot = u.total / (1024**3)
+    pct = int((u.used / u.total) * 100)
+    return used, tot, pct
+
+def get_weather_cached():
+    cache = os.path.expanduser("~/.cache/qfetch-weather.json")
+    now = time.time()
+    if os.path.exists(cache):
+        try:
+            d = json.load(open(cache))
+            if now - d.get("ts", 0) < 1800 and d.get("txt"):
+                return d["txt"]
+        except Exception:
+            pass
+    try:
+        req = urllib.request.urlopen(urllib.request.Request("https://wttr.is", headers={"User-Agent": "curl/8.0"}), timeout=1.5)
+        txt = " ".join(req.read().decode("utf-8").strip().split())
+        if txt and "Unknown" not in txt:
+            json.dump({"ts": now, "txt": txt}, open(cache, "w"))
+            return txt
+    except Exception:
+        pass
+    return "Bucharest (Offline)"
+
+def bar(pct, width=14, c1="\033[36m", c2="\033[35m"):
+    filled = max(0, min(width, int(round((pct / 100.0) * width))))
+    return f"{c1}{'━' * filled}{DIM}{'─' * (width - filled)}{RST} {c2}{pct:>2}%{RST}"
+
+def main():
+    theme = get_rice_theme()
+    c1, c2, c3 = PALETTES.get(theme, PALETTES["mocha"])
+
+    user = os.environ.get("USER", "nyq")
+    host = socket.gethostname()
+    wm = os.environ.get("XDG_CURRENT_DESKTOP") or os.environ.get("DESKTOP_SESSION") or "Wayland"
+    shell = os.path.basename(os.environ.get("SHELL", "zsh"))
+    term = os.environ.get("TERM_PROGRAM") or os.environ.get("TERM", "kitty")
+    kernel = os.uname().release.split("-")[0]
+    pkgs = cmd_out("pacman -Qq | wc -l") or "?"
+    mem_u, mem_t, mem_p = get_mem()
+    disk_u, disk_t, disk_p = get_disk()
+    cpu_p = get_cpu_load()
+    cpu_name = get_cpu_model()
+    weather = get_weather_cached()
+    playing = cmd_out("playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null")
+
+    art = [
+        f"   {c1}      /\\      {RST}",
+        f"   {c1}     /  \\     {RST}",
+        f"   {c1}    /\\   \\    {RST}",
+        f"   {c2}   /  __  \\   {RST}",
+        f"   {c2}  /  (  )  \\  {RST}",
+        f"   {c3} / __|  |__ \\ {RST}",
+        f"   {c3}/.'        '.\\{RST}",
+        f"  {c1}╔══════════════╗{RST}",
+        f"  {c1}║{RST} {BOLD}{c3}nyqQ // ARCH{RST} {c1}║{RST}",
+        f"  {c1}╚══════════════╝{RST}",
+    ]
+
+    info = [
+        f"{BOLD}{c1}{user}{RST}@{BOLD}{c2}{host}{RST}",
+        f"{DIM}{'─' * 34}{RST}",
+        f"{c1}    OS     {RST} Arch Linux ({kernel})",
+        f"{c2}  WM     {RST} {wm}  {DIM}•{RST}  {c3}Rice: {theme}{RST}",
+        f"{c1}  Term   {RST} {term} ({shell})",
+        f"{c2}    Pkgs   {RST} {pkgs} (pacman)",
+        f"{c3}    Uptime {RST} {get_uptime()}",
+        f"{c1}  CPU    {RST} {cpu_name}",
+        f"{c2}  RAM    {RST} {mem_u:.1f}G / {mem_t:.1f}G  {bar(mem_p, 10, c2, c3)}",
+        f"{c3}    Disk   {RST} {disk_u:.0f}G / {disk_t:.0f}G  {bar(disk_p, 10, c3, c1)}",
+        f"{c1}    Local  {RST} {weather}",
+    ]
+    if playing:
+        info.append(f"{c2}    Track  {RST} {playing[:32]}")
+
+    # Palette swatches row
+    swatches = " ".join(f"\033[4{i}m   \033[0m" for i in range(1, 7))
+    info.append(f"           {swatches}")
+
+    print()
+    rows = max(len(art), len(info))
+    for i in range(rows):
+        left = art[i] if i < len(art) else " " * 18
+        right = info[i] if i < len(info) else ""
+        print(f"{left}   {right}")
+    print()
+
+if __name__ == "__main__":
+    main()
