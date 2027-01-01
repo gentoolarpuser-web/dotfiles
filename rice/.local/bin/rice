@@ -193,6 +193,33 @@ PALETTES = {
     },
 }
 
+
+def sync_niri_theme(accent1, accent2, bg_hex="#11111b"):
+    import re, subprocess
+    niri_cfg = os.path.expanduser("~/.config/niri/config.kdl")
+    if os.path.exists(niri_cfg):
+        txt = open(niri_cfg, encoding="utf-8").read()
+        txt = re.sub(
+            r'active-gradient\s+from="[^"]+"\s+to="[^"]+"',
+            f'active-gradient from="{accent1}" to="{accent2}"',
+            txt
+        )
+        open(niri_cfg, "w", encoding="utf-8").write(txt)
+
+    niri_css = os.path.expanduser("~/.config/waybar/niri-style.css")
+    if os.path.exists(niri_css):
+        css = open(niri_css, encoding="utf-8").read()
+        css = re.sub(r'(#workspaces button\.active\s*\{[^}]*color:\s*)#[0-9a-fA-F]{6}', r'\g<1>' + accent1, css)
+        css = re.sub(r'(#custom-launcher\s*\{[^}]*color:\s*)#[0-9a-fA-F]{6}', r'\g<1>' + accent2, css)
+        open(niri_css, "w", encoding="utf-8").write(css)
+
+    if os.environ.get("NIRI_SOCKET") or os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "niri":
+        subprocess.run(["pkill", "-x", "waybar"], stderr=subprocess.DEVNULL)
+        subprocess.Popen(
+            ["waybar", "-c", os.path.expanduser("~/.config/waybar/niri-config.jsonc"), "-s", niri_css],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True
+        )
+
 def run_bg(cmd):
     subprocess.Popen(["sh", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
